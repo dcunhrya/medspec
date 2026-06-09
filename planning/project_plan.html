@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedSpec-Bench Project Spec</title>
+  <style>
+    :root {
+      --bg: #f7f8fb;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #5b6472;
+      --accent: #3454d1;
+      --accent-soft: #e8edff;
+      --green: #0f766e;
+      --green-soft: #e6fffb;
+      --orange: #b45309;
+      --orange-soft: #fff7ed;
+      --red: #b91c1c;
+      --red-soft: #fff1f2;
+      --border: #e5e7eb;
+      --code: #111827;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.58;
+    }
+
+    header {
+      background: linear-gradient(135deg, #172554 0%, #3454d1 52%, #0f766e 100%);
+      color: white;
+      padding: 64px 28px 52px;
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .kicker {
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.78rem;
+      font-weight: 800;
+      opacity: 0.88;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(2.1rem, 5vw, 4.2rem);
+      line-height: 1.02;
+      margin: 0 0 20px;
+      max-width: 980px;
+    }
+
+    .subtitle {
+      font-size: clamp(1.05rem, 2vw, 1.35rem);
+      max-width: 930px;
+      opacity: 0.94;
+      margin: 0 0 26px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 28px;
+    }
+
+    .hero-card {
+      background: rgba(255,255,255,0.13);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 16px;
+      padding: 16px;
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-card strong { display: block; font-size: 0.95rem; margin-bottom: 4px; }
+    .hero-card span { opacity: 0.88; font-size: 0.88rem; }
+
+    main { padding: 34px 28px 76px; }
+
+    .toc {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+      margin-bottom: 28px;
+    }
+
+    .toc h2 { margin-top: 0; }
+    .toc ul { columns: 2; padding-left: 18px; margin-bottom: 0; }
+    .toc li { margin: 6px 0; break-inside: avoid; }
+    .toc a { color: var(--accent); text-decoration: none; font-weight: 650; }
+    .toc a:hover { text-decoration: underline; }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      margin: 22px 0;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.045);
+    }
+
+    h2 {
+      font-size: 1.6rem;
+      line-height: 1.2;
+      margin: 0 0 14px;
+      color: #111827;
+    }
+
+    h3 {
+      font-size: 1.14rem;
+      margin: 24px 0 8px;
+      color: #172554;
+    }
+
+    h4 {
+      margin: 20px 0 8px;
+      color: #374151;
+      font-size: 1rem;
+    }
+
+    p { margin: 10px 0; }
+    ul, ol { margin-top: 8px; }
+    li { margin: 6px 0; }
+
+    .callout {
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin: 16px 0;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+    }
+    .callout.blue { background: var(--accent-soft); border-color: #c7d2fe; }
+    .callout.green { background: var(--green-soft); border-color: #99f6e4; }
+    .callout.orange { background: var(--orange-soft); border-color: #fed7aa; }
+    .callout.red { background: var(--red-soft); border-color: #fecdd3; }
+    .callout strong { color: #111827; }
+
+    .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 22px;
+      font-size: 0.94rem;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      background: #f3f4f6;
+      color: #111827;
+      font-weight: 800;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    code {
+      background: #f3f4f6;
+      padding: 2px 5px;
+      border-radius: 6px;
+      color: #111827;
+    }
+
+    pre {
+      background: var(--code);
+      color: #f9fafb;
+      padding: 16px;
+      border-radius: 14px;
+      overflow-x: auto;
+      line-height: 1.45;
+      font-size: 0.9rem;
+    }
+
+    .formula {
+      background: #f8fafc;
+      border-left: 5px solid var(--accent);
+      padding: 13px 16px;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      margin: 14px 0;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      background: #fcfcfd;
+    }
+
+    .mini-card h4 { margin-top: 0; color: #111827; }
+    .muted { color: var(--muted); }
+
+    .priority {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid #99f6e4;
+    }
+
+    .optional {
+      background: #f3f4f6;
+      color: #374151;
+      border-color: #d1d5db;
+    }
+
+    .danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: #fecdd3;
+    }
+
+    footer {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: center;
+      margin-top: 34px;
+    }
+
+    a { color: var(--accent); }
+
+    @media (max-width: 820px) {
+      .hero-grid, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .toc ul { columns: 1; }
+      section { padding: 20px; }
+      header { padding-top: 44px; }
+    }
+
+    @media print {
+      body { background: white; }
+      header { color: #111827; background: white; border-bottom: 2px solid #111827; }
+      section, .toc { box-shadow: none; break-inside: avoid; }
+      a { color: #111827; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="kicker">Project specification • ECCV 2026 MedFM-Bench workshop</div>
+      <h1>MedSpec-Bench: Visually Grounded Speculative Decoding for Medical VLM Report Generation</h1>
+      <p class="subtitle">A one-week, paper-ready benchmark project studying how visual context changes draft-target agreement, speculative decoding efficiency, and clinical report quality on MIMIC-CXR-JPG.</p>
+      <div class="hero-grid">
+        <div class="hero-card"><strong>Dataset</strong><span>MIMIC-CXR-JPG chest radiographs and linked reports</span></div>
+        <div class="hero-card"><strong>Task</strong><span>Concise findings + impression generation</span></div>
+        <div class="hero-card"><strong>Main variable</strong><span>Does the draft see the image?</span></div>
+        <div class="hero-card"><strong>Core metric</strong><span>Quality-retained, visually grounded speedup</span></div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <nav class="toc">
+        <h2>Spec contents</h2>
+        <ul>
+          <li><a href="#summary">1. Executive summary</a></li>
+          <li><a href="#question">2. Research question</a></li>
+          <li><a href="#hypotheses">3. Hypotheses</a></li>
+          <li><a href="#dataset">4. Dataset plan</a></li>
+          <li><a href="#task">5. Report generation task</a></li>
+          <li><a href="#models">6. Model and draft-target plan</a></li>
+          <li><a href="#matrix">7. Experimental matrix</a></li>
+          <li><a href="#metrics">8. Metrics</a></li>
+          <li><a href="#judging">9. Best judging/evaluation strategy</a></li>
+          <li><a href="#analysis">10. Analysis plan</a></li>
+          <li><a href="#figures">11. Figures and tables</a></li>
+          <li><a href="#implementation">12. Implementation checklist</a></li>
+          <li><a href="#timeline">13. One-week timeline</a></li>
+          <li><a href="#paper">14. 8-page paper outline</a></li>
+          <li><a href="#risks">15. Risks and fallback plans</a></li>
+          <li><a href="#references">16. References</a></li>
+        </ul>
+      </nav>
+
+      <section id="summary">
+        <h2>1. Executive summary</h2>
+        <p><strong>MedSpec-Bench</strong> is a focused benchmark for understanding whether speculative decoding speedups in medical vision-language models are truly visually grounded or inflated by language-prior generation. The project studies chest X-ray report generation from MIMIC-CXR-JPG using target models that receive the image and draft models that either receive the same image, receive no image, or receive a mismatched/blank visual context.</p>
+        <div class="callout blue">
+          <strong>Thesis:</strong> Speculative decoding efficiency in medical VLMs depends not only on generated length and model size, but also on whether the draft model has access to the same visual context as the target. No-image drafting may appear fast because it predicts generic language, but this can fail to match visually grounded medical generations.
+        </div>
+        <h3>Project deliverable</h3>
+        <p>An 8-page workshop paper with a compact benchmark, a compatibility study of general vs medical draft-target pairs, and practical deployment guidance for grounded medical VLM serving.</p>
+        <h3>Main contribution bullets</h3>
+        <ol>
+          <li><strong>Benchmark design:</strong> A report-generation benchmark for visually grounded speculative decoding on MIMIC-CXR-JPG.</li>
+          <li><strong>Draft visibility study:</strong> A controlled comparison of image-aware vs text-only draft models against image-conditioned targets.</li>
+          <li><strong>Domain comparison:</strong> General-to-general, general-to-medical, and optionally medical-to-medical draft-target comparisons.</li>
+          <li><strong>Evaluation protocol:</strong> Clinical quality metrics plus efficiency metrics, emphasizing quality-retained speedup rather than raw speedup.</li>
+        </ol>
+      </section>
+
+      <section id="question">
+        <h2>2. Research question</h2>
+        <p>The central research question is:</p>
+        <div class="formula">How does visual context affect draft-target agreement and speculative decoding efficiency in medical VLM report generation?</div>
+        <p>This decomposes into four smaller questions:</p>
+        <ul>
+          <li><strong>Visual context:</strong> Does a draft model that sees the chest X-ray agree more with an image-conditioned target than a draft model that only sees the text prompt?</li>
+          <li><strong>Clinical grounding:</strong> Are no-image speculative speedups clinically meaningful, or do they come from generic language-prior outputs?</li>
+          <li><strong>Domain alignment:</strong> Does a general draft model accelerate a medical target as effectively as it accelerates a general target?</li>
+          <li><strong>Quality-efficiency tradeoff:</strong> Which decoding setup gives the best speedup while preserving report-level clinical correctness?</li>
+        </ul>
+      </section>
+
+      <section id="hypotheses">
+        <h2>3. Hypotheses</h2>
+        <div class="grid-2">
+          <div class="mini-card">
+            <h4>H1: Image-aware drafts improve agreement</h4>
+            <p>When the target model conditions on the chest X-ray, a draft model that also sees the image should propose more acceptable tokens than a text-only draft, especially for visually specific findings.</p>
+          </div>
+          <div class="mini-card">
+            <h4>H2: No-image speedups can be misleading</h4>
+            <p>Text-only or no-image generation may be easier to speculate because the model emits generic, templated, or refusal-like language. High speedup in this condition does not imply clinically useful acceleration.</p>
+          </div>
+          <div class="mini-card">
+            <h4>H3: Medical targets may reduce general-draft acceptance</h4>
+            <p>A medically tuned target may produce more radiology-specific phrasing and findings than a general draft model expects, reducing accepted token lengths despite shared tokenizer compatibility.</p>
+          </div>
+          <div class="mini-card">
+            <h4>H4: Report generation is the right workload</h4>
+            <p>Speculative decoding has little room to help on one-token closed VQA. Report generation produces enough tokens for latency differences and draft-target agreement to matter.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="dataset">
+        <h2>4. Dataset plan: MIMIC-CXR-JPG only</h2>
+        <p><strong>Dataset:</strong> MIMIC-CXR-JPG, derived from MIMIC-CXR. It provides chest radiographs as JPG files and structured labels derived from the corresponding free-text reports. The parent MIMIC-CXR dataset contains 377,110 images corresponding to 227,835 radiographic studies.</p>
+        <div class="callout green">
+          <strong>Why this is the right dataset:</strong> It gives you real chest X-ray images, linked reports, and structured labels. That lets you study long-form generation where speculative decoding matters, while still evaluating generated report quality using clinical-label agreement.
+        </div>
+        <h3>Recommended subset</h3>
+        <table>
+          <thead>
+            <tr><th>Subset</th><th>Purpose</th><th>Sample size</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Development set</td><td>Pipeline debugging, prompt tuning, metric sanity checks</td><td>50–100 studies</td><td>Use before timing experiments.</td></tr>
+            <tr><td>Main evaluation set</td><td>Primary benchmark results</td><td>500–1,000 studies</td><td>Enough for stable latency and quality estimates.</td></tr>
+            <tr><td>Manual audit set</td><td>Qualitative review / optional clinician or LLM adjudication</td><td>50–100 studies</td><td>Use for error categories and examples.</td></tr>
+          </tbody>
+        </table>
+        <h3>Study selection rules</h3>
+        <ul>
+          <li>Prefer studies with <strong>frontal views</strong>; if both AP/PA and lateral exist, either use frontal-only for simplicity or use both images if your VLM pipeline supports multi-image input reliably.</li>
+          <li>Start with <strong>single frontal image per study</strong> to keep the benchmark controlled.</li>
+          <li>Filter out reports with missing or extremely short findings/impression sections.</li>
+          <li>Stratify or at least report label distribution across common pathologies: atelectasis, cardiomegaly, consolidation, edema, pleural effusion, pneumonia, pneumothorax, support devices, and no finding.</li>
+          <li>Use the official patient/study splits if available in your local preprocessing to avoid accidental leakage if comparing to existing models.</li>
+        </ul>
+      </section>
+
+      <section id="task">
+        <h2>5. Report generation task</h2>
+        <p>The benchmark should avoid full-length unconstrained radiology reports because those are noisy, style-heavy, and difficult to judge. Use a bounded report-style generation task.</p>
+        <h3>Primary prompt</h3>
+        <pre>You are a radiology assistant. Given the chest X-ray, write a concise radiology report with two sections:
+
+Findings: 2-4 sentences describing the key radiographic findings.
+Impression: 1-2 sentences summarizing the most important abnormalities or stating no acute cardiopulmonary abnormality.
+
+Do not mention uncertainty about not being a physician. Do not include recommendations unless clearly supported by the image.</pre>
+        <h3>Why this prompt</h3>
+        <ul>
+          <li>Produces enough tokens for speculative decoding to matter.</li>
+          <li>Constrains style so latency is not dominated by rambling outputs.</li>
+          <li>Maps naturally to MIMIC reference reports.</li>
+          <li>Supports clinical-label evaluation with CheXbert/CheXpert-style labels.</li>
+        </ul>
+        <h3>Visual conditions</h3>
+        <table>
+          <thead>
+            <tr><th>Condition</th><th>Target input</th><th>Draft input</th><th>Main interpretation</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Image → Image</td><td>Correct chest X-ray + prompt</td><td>Correct chest X-ray + prompt</td><td>True visually grounded speculative decoding.</td></tr>
+            <tr><td>No-image draft → Image target</td><td>Correct chest X-ray + prompt</td><td>Prompt only</td><td>Tests whether a language-prior draft can predict a visually grounded target.</td></tr>
+            <tr><td>No image → No image</td><td>Prompt only</td><td>Prompt only</td><td>Language-prior control; speedups may be clinically meaningless.</td></tr>
+            <tr><td>Wrong-image draft → Image target</td><td>Correct chest X-ray + prompt</td><td>Wrong/random chest X-ray + prompt</td><td>Optional stress test for visual-context mismatch.</td></tr>
+            <tr><td>Blank-image draft → Image target</td><td>Correct chest X-ray + prompt</td><td>Blank image + prompt</td><td>Optional control separating image-token mechanics from image content.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="models">
+        <h2>6. Model and draft-target plan</h2>
+        <div class="callout orange">
+          <strong>Important constraint:</strong> Draft-model speculative decoding usually requires compatible tokenizers/vocabularies and implementation support. Treat compatibility as an experimental result, not a minor setup issue.
+        </div>
+        <h3>Primary model-pair categories</h3>
+        <table>
+          <thead>
+            <tr><th>Category</th><th>Example pattern</th><th>Priority</th><th>Question answered</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>General → General</td><td>Small Qwen2.5-VL draft → larger Qwen2.5-VL target</td><td><span class="priority">Required</span></td><td>Baseline same-family speculative decoding.</td></tr>
+            <tr><td>General → Medical</td><td>Small general Qwen2.5-VL draft → medical Qwen/OctoMed-style target</td><td><span class="priority">Required if compatible</span></td><td>Does a general draft accelerate a medical target?</td></tr>
+            <tr><td>Medical → Medical</td><td>Small medical draft → larger medical target</td><td><span class="priority optional">Optional</span></td><td>Does medical domain alignment improve acceptance?</td></tr>
+            <tr><td>N-gram / draft-free</td><td>vLLM n-gram speculation or other draft-free method</td><td><span class="priority optional">Backup</span></td><td>Fallback if model-pair compatibility is limited.</td></tr>
+          </tbody>
+        </table>
+        <h3>Model selection guidance</h3>
+        <ul>
+          <li>Prioritize <strong>same-family pairs</strong> first. Do not spend multiple days forcing incompatible models.</li>
+          <li>Run a smoke test on 5 examples before committing any pair to the full benchmark.</li>
+          <li>Record compatibility failures in a table: tokenizer match, vocabulary match, vLLM support, multimodal processor support, and whether inference runs.</li>
+          <li>For medical targets, favor models derived from the same base family as your draft model.</li>
+        </ul>
+        <h3>Compatibility table template</h3>
+        <table>
+          <thead>
+            <tr><th>Draft</th><th>Target</th><th>Tokenizer/vocab compatible?</th><th>Runs in vLLM?</th><th>Use in paper?</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Small general VLM</td><td>Larger same-family general VLM</td><td>Yes/No</td><td>Yes/No</td><td>Main baseline</td></tr>
+            <tr><td>Small general VLM</td><td>Medical same-family VLM</td><td>Yes/No</td><td>Yes/No</td><td>Main domain-shift comparison</td></tr>
+            <tr><td>Small medical VLM</td><td>Medical larger VLM</td><td>Yes/No</td><td>Yes/No</td><td>Optional domain-aligned comparison</td></tr>
+            <tr><td>N-gram</td><td>Any supported target</td><td>N/A</td><td>Yes/No</td><td>Fallback / secondary baseline</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="matrix">
+        <h2>7. Experimental matrix</h2>
+        <p>The matrix should be small enough to run in one week but complete enough to answer the research question.</p>
+        <h3>Minimum viable matrix</h3>
+        <table>
+          <thead>
+            <tr><th>Experiment</th><th>Draft input</th><th>Target input</th><th>Decoding</th><th>Purpose</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Baseline image</td><td>None</td><td>Correct image</td><td>No speculation</td><td>Quality and latency reference for grounded generation.</td></tr>
+            <tr><td>Grounded speculation</td><td>Correct image</td><td>Correct image</td><td>Draft-model speculation</td><td>Main clinically meaningful speculative decoding condition.</td></tr>
+            <tr><td>Language-prior draft</td><td>No image</td><td>Correct image</td><td>Draft-model speculation</td><td>Tests whether the draft needs visual context.</td></tr>
+            <tr><td>No-image control</td><td>None</td><td>No image</td><td>No speculation</td><td>Baseline for generic/report-prior generation.</td></tr>
+            <tr><td>No-image speculation</td><td>No image</td><td>No image</td><td>Draft-model speculation</td><td>Shows whether no-image speedups are inflated.</td></tr>
+            <tr><td>Wrong-image draft</td><td>Wrong image</td><td>Correct image</td><td>Draft-model speculation</td><td>Optional visual mismatch stress test.</td></tr>
+          </tbody>
+        </table>
+        <h3>Speculative decoding settings</h3>
+        <table>
+          <thead>
+            <tr><th>Setting</th><th>Values</th><th>Why</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Baseline</td><td>No speculation</td><td>Control condition.</td></tr>
+            <tr><td>Speculative tokens</td><td>4 and 8</td><td>Small depth ablation without exploding compute.</td></tr>
+            <tr><td>Batch size</td><td>1 and 4 initially; 8 if time permits</td><td>Batch size changes speculative decoding benefits.</td></tr>
+            <tr><td>Max new tokens</td><td>128 or 192</td><td>Enough for concise findings + impression, but bounded.</td></tr>
+            <tr><td>Temperature</td><td>0 or deterministic equivalent</td><td>Reduces variance in quality and timing.</td></tr>
+            <tr><td>Timing repeats</td><td>3 repeats per condition</td><td>Stabilizes latency estimates.</td></tr>
+          </tbody>
+        </table>
+        <div class="callout blue">
+          <strong>Do not over-expand:</strong> Run the full matrix for one general→general pair and one general→medical pair if possible. Add medical→medical only after the main figures are already generated.
+        </div>
+      </section>
+
+      <section id="metrics">
+        <h2>8. Metrics</h2>
+        <h3>Efficiency metrics</h3>
+        <table>
+          <thead>
+            <tr><th>Metric</th><th>Definition</th><th>Why it matters</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>End-to-end latency</td><td>Wall-clock time from request submission to final token</td><td>Main user-facing metric.</td></tr>
+            <tr><td>Time to first token</td><td>Time from request to first generated token</td><td>Captures prefill and responsiveness.</td></tr>
+            <tr><td>Inter-token latency</td><td>Mean time between generated tokens after first token</td><td>Directly reflects generation speed.</td></tr>
+            <tr><td>Tokens/sec</td><td>Generated tokens divided by decode time</td><td>Standard serving metric.</td></tr>
+            <tr><td>Speedup</td><td>Baseline latency / speculative latency</td><td>Main headline efficiency metric.</td></tr>
+            <tr><td>Accepted tokens per step</td><td>Mean number of draft tokens accepted by the target</td><td>Direct measure of draft-target agreement.</td></tr>
+            <tr><td>Acceptance rate</td><td>Accepted draft tokens / proposed draft tokens</td><td>Core metric for whether the draft matches the target.</td></tr>
+            <tr><td>Peak GPU memory</td><td>Maximum memory used during inference</td><td>Speculation may increase memory overhead.</td></tr>
+          </tbody>
+        </table>
+        <h3>Quality metrics</h3>
+        <table>
+          <thead>
+            <tr><th>Metric</th><th>Recommended role</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>CheXbert / CheXpert-label F1</td><td><strong>Primary clinical quality metric</strong></td><td>Compares generated and reference reports via 14-label disease findings.</td></tr>
+            <tr><td>RadGraph F1</td><td><strong>Secondary clinical factuality metric</strong></td><td>Captures entities and relations, more fine-grained than 14-label classification.</td></tr>
+            <tr><td>RadCliQ</td><td>Optional secondary metric</td><td>Useful if available; combines signal from report metrics for clinical error correlation.</td></tr>
+            <tr><td>BLEU/ROUGE/BERTScore</td><td>Supplement only</td><td>Include only as traditional metrics; do not rely on them for clinical claims.</td></tr>
+            <tr><td>LLM/radiologist-style judge</td><td>Small audit set</td><td>Useful for examples and error categories, but do not make it the sole metric.</td></tr>
+          </tbody>
+        </table>
+        <h3>Derived benchmark metrics</h3>
+        <div class="formula">Visual-context acceptance gap = Acceptance(image draft → image target) − Acceptance(no-image draft → image target)</div>
+        <div class="formula">Grounded speedup = Latency(image target, no speculation) / Latency(image target, speculative decoding)</div>
+        <div class="formula">Quality-retained speedup = Speedup if clinical metric drop ≤ tolerance; otherwise marked as not quality-preserving</div>
+        <p>Use a tolerance such as <strong>≤1 point absolute CheXbert macro-F1 drop</strong> or <strong>non-significant difference by bootstrap confidence interval</strong>. If speculative decoding is mathematically lossless under your exact setup, still report quality equivalence empirically because multimodal serving implementations and prompt/input differences can introduce practical differences.</p>
+      </section>
+
+      <section id="judging">
+        <h2>9. Best judging/evaluation strategy for MIMIC report generation</h2>
+        <p>For this project, the judging strategy should be <strong>clinical-label first, graph/factuality second, language-overlap last</strong>.</p>
+        <h3>Recommended evaluation stack</h3>
+        <table>
+          <thead>
+            <tr><th>Tier</th><th>Metric</th><th>Use</th><th>Why</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Tier 1</td><td>CheXbert or CheXpert-label agreement</td><td>Primary quantitative quality metric</td><td>Fast, scalable, standard for chest X-ray report generation. Compares clinically relevant labels extracted from generated vs reference reports.</td></tr>
+            <tr><td>Tier 2</td><td>RadGraph F1 / RadCliQ</td><td>Secondary factuality metric</td><td>Better captures findings, anatomy, and relations than a flat 14-label vector.</td></tr>
+            <tr><td>Tier 3</td><td>LLM judge on 50–100 samples</td><td>Qualitative audit</td><td>Identifies hallucinations, missed findings, over-calling, under-calling, and no-image generic outputs.</td></tr>
+            <tr><td>Tier 4</td><td>BLEU/ROUGE/BERTScore</td><td>Appendix/supplement only</td><td>Useful for comparison but weak indicators of clinical correctness.</td></tr>
+          </tbody>
+        </table>
+        <h3>Primary metric details: CheXbert/CheXpert-label agreement</h3>
+        <p>Run an automatic chest X-ray report labeler on both the generated report and reference report. Convert each report into a vector over common observations. Then compute macro-F1, micro-F1, and per-label F1. Recommended handling:</p>
+        <ul>
+          <li>Treat <strong>positive</strong> findings as the main clinical signal.</li>
+          <li>Report macro-F1 across all labels and per-label F1 for major abnormalities.</li>
+          <li>Separately track <strong>No Finding</strong> because generic no-image outputs may overproduce normal impressions.</li>
+          <li>Report hallucination-like false positives and missed-finding false negatives.</li>
+        </ul>
+        <h3>Secondary metric details: RadGraph F1</h3>
+        <p>Use RadGraph F1 if implementation time allows. It is more clinically meaningful for report generation because it evaluates extracted radiology entities and relationships rather than surface text similarity. If RadGraph setup is too slow, mention it as future work and rely on CheXbert plus LLM audit.</p>
+        <h3>LLM judge prompt for audit set</h3>
+        <pre>You are evaluating a generated chest X-ray report against a reference radiology report.
+Judge clinical correctness, not wording similarity.
+
+Reference report:
+{reference_report}
+
+Generated report:
+{generated_report}
+
+Score the generated report on:
+1. Major finding recall: Are important abnormalities from the reference included?
+2. False positives: Does the generated report invent unsupported abnormalities?
+3. Impression correctness: Is the final impression clinically consistent with the reference?
+4. Overall clinical acceptability: Would the report be acceptable as a concise draft?
+
+Return JSON with fields:
+{
+  "major_finding_recall": 1-5,
+  "false_positive_safety": 1-5,
+  "impression_correctness": 1-5,
+  "overall_acceptability": 1-5,
+  "brief_error_summary": "..."
+}</pre>
+        <div class="callout orange">
+          <strong>Important:</strong> The LLM judge should be used only on a small audit set unless you validate it. The main paper claims should rely on automatic clinical metrics and clear efficiency measurements.
+        </div>
+      </section>
+
+      <section id="analysis">
+        <h2>10. Analysis plan</h2>
+        <h3>Main analysis 1: Does the draft need the image?</h3>
+        <p>Compare image-aware drafting against text-only drafting while keeping the target image-conditioned.</p>
+        <table>
+          <thead><tr><th>Comparison</th><th>Main metric</th><th>Interpretation</th></tr></thead>
+          <tbody>
+            <tr><td>Image draft → image target vs no-image draft → image target</td><td>Acceptance rate, accepted length, speedup</td><td>If image-aware drafting wins, visual context affects target token distribution.</td></tr>
+            <tr><td>No-image draft → image target vs no-image → no-image</td><td>Quality and acceptance</td><td>If no-image→no-image is faster but lower quality, raw speedup is misleading.</td></tr>
+            <tr><td>Wrong-image draft → image target vs image draft → image target</td><td>Acceptance drop</td><td>If wrong image hurts, the draft is using visual context in a meaningful way.</td></tr>
+          </tbody>
+        </table>
+        <h3>Main analysis 2: General vs medical target behavior</h3>
+        <p>Compare the same draft model against a general target and a medical target if compatible.</p>
+        <ul>
+          <li>If general→medical has lower acceptance than general→general, domain specialization changes the target distribution.</li>
+          <li>If general→medical has similar acceptance but better report quality, general drafts may be sufficient for medical targets.</li>
+          <li>If medical→medical improves acceptance, domain-aligned drafting is worthwhile.</li>
+        </ul>
+        <h3>Main analysis 3: Quality-retained speedup</h3>
+        <p>For each speculative condition, report whether speedup is achieved without degrading clinical label agreement. Separate conditions into:</p>
+        <ul>
+          <li><strong>Useful acceleration:</strong> faster and quality-preserving.</li>
+          <li><strong>Illusory acceleration:</strong> faster but no-image/generic or clinically degraded.</li>
+          <li><strong>Not worthwhile:</strong> slower or no meaningful speedup.</li>
+        </ul>
+        <h3>Statistical reporting</h3>
+        <ul>
+          <li>Use bootstrap confidence intervals for latency, speedup, CheXbert F1, and acceptance metrics.</li>
+          <li>Report median and interquartile range for latency because timing distributions are skewed.</li>
+          <li>Use paired comparisons per study whenever possible because each condition runs on the same image/report pair.</li>
+        </ul>
+      </section>
+
+      <section id="figures">
+        <h2>11. Figures and tables</h2>
+        <h3>Required figures</h3>
+        <table>
+          <thead><tr><th>Figure</th><th>What it shows</th><th>Why it matters</th></tr></thead>
+          <tbody>
+            <tr><td>Figure 1: Benchmark schematic</td><td>Correct image/no image/wrong image routed into draft and target, with acceptance/latency/quality outputs</td><td>Explains the project in one visual.</td></tr>
+            <tr><td>Figure 2: Acceptance by visual condition</td><td>Accepted tokens or acceptance rate for image draft, no-image draft, wrong-image draft</td><td>Main mechanistic result.</td></tr>
+            <tr><td>Figure 3: Quality-retained speedup</td><td>Speedup bars with quality-preserving/non-preserving markers</td><td>Main deployment result.</td></tr>
+            <tr><td>Figure 4: Quality vs speed Pareto</td><td>CheXbert/RadGraph score vs latency for each condition</td><td>Shows whether speedup is clinically meaningful.</td></tr>
+            <tr><td>Figure 5: Example reports</td><td>Reference, image-target output, no-image output, wrong-image-draft output</td><td>Makes the grounding issue obvious.</td></tr>
+          </tbody>
+        </table>
+        <h3>Required tables</h3>
+        <table>
+          <thead><tr><th>Table</th><th>Columns</th></tr></thead>
+          <tbody>
+            <tr><td>Table 1: Model-pair compatibility</td><td>Draft, target, tokenizer compatibility, vLLM support, multimodal support, status</td></tr>
+            <tr><td>Table 2: Main benchmark results</td><td>Condition, latency, speedup, acceptance, CheXbert F1, RadGraph F1 if available</td></tr>
+            <tr><td>Table 3: Error analysis</td><td>Condition, missed findings, false positives, generic/no-image outputs, refusal/hedging rate</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="implementation">
+        <h2>12. Implementation checklist</h2>
+        <h3>Data preprocessing</h3>
+        <ul>
+          <li>Map each MIMIC-CXR-JPG study ID to one frontal image and one reference report.</li>
+          <li>Extract findings and impression sections from the reference report.</li>
+          <li>Create a JSONL file with <code>study_id</code>, <code>image_path</code>, <code>reference_findings</code>, <code>reference_impression</code>, <code>reference_report</code>, and structured labels if available.</li>
+          <li>Create wrong-image mappings by shuffling image paths across studies while avoiding same patient/study.</li>
+        </ul>
+        <h3>Inference logging</h3>
+        <p>Each output row should include:</p>
+        <pre>{
+  "study_id": "...",
+  "model_pair": "general_small_to_general_large",
+  "condition": "draft_image_target_image",
+  "draft_visual_context": "correct_image | no_image | wrong_image | blank_image",
+  "target_visual_context": "correct_image | no_image",
+  "num_speculative_tokens": 4,
+  "batch_size": 1,
+  "generated_report": "...",
+  "num_generated_tokens": 0,
+  "latency_total_ms": 0,
+  "ttft_ms": 0,
+  "decode_ms": 0,
+  "tokens_per_second": 0,
+  "accepted_tokens": 0,
+  "proposed_tokens": 0,
+  "acceptance_rate": 0.0,
+  "peak_gpu_memory_mb": 0
+}</pre>
+        <h3>Evaluation logging</h3>
+        <pre>{
+  "study_id": "...",
+  "condition": "draft_image_target_image",
+  "chexbert_macro_f1": 0.0,
+  "chexbert_micro_f1": 0.0,
+  "chexbert_per_label": {},
+  "radgraph_f1": null,
+  "llm_audit_score": null,
+  "false_positive_labels": [],
+  "missed_positive_labels": [],
+  "reference_length_tokens": 0,
+  "generated_length_tokens": 0
+}</pre>
+        <h3>Minimal command plan</h3>
+        <pre># 1. Build subset
+python scripts/build_mimic_subset.py --n 1000 --frontal-only --out data/medspec_mimic_subset.jsonl
+
+# 2. Smoke test model pairs
+python scripts/smoke_test_pairs.py --subset data/medspec_mimic_subset.jsonl --n 5
+
+# 3. Run baseline and speculative inference
+python scripts/run_inference.py --condition target_image_no_spec --batch-size 1
+python scripts/run_inference.py --condition draft_image_target_image --num-speculative-tokens 4 --batch-size 1
+python scripts/run_inference.py --condition draft_noimage_target_image --num-speculative-tokens 4 --batch-size 1
+python scripts/run_inference.py --condition target_noimage_no_spec --batch-size 1
+python scripts/run_inference.py --condition draft_noimage_target_noimage --num-speculative-tokens 4 --batch-size 1
+
+# 4. Evaluate reports
+python scripts/evaluate_chexbert.py --pred outputs/*.jsonl --refs data/medspec_mimic_subset.jsonl
+python scripts/evaluate_radgraph.py --pred outputs/*.jsonl --refs data/medspec_mimic_subset.jsonl
+
+# 5. Make figures
+python scripts/make_figures.py --results results/merged_metrics.csv</pre>
+      </section>
+
+      <section id="timeline">
+        <h2>13. One-week timeline</h2>
+        <table>
+          <thead><tr><th>Day</th><th>Goal</th><th>Deliverable</th></tr></thead>
+          <tbody>
+            <tr><td>Day 1</td><td>Finalize dataset subset and prompt; run model-pair smoke tests</td><td>100-example dev subset, compatibility table</td></tr>
+            <tr><td>Day 2</td><td>Implement visual conditions and logging</td><td>Inference JSONL schema working for baseline and one speculative condition</td></tr>
+            <tr><td>Day 3</td><td>Run main 500–1,000 example benchmark for primary model pair</td><td>Raw outputs and timing logs</td></tr>
+            <tr><td>Day 4</td><td>Run general→medical pair or fallback n-gram condition</td><td>Second model-pair results</td></tr>
+            <tr><td>Day 5</td><td>Run CheXbert/CheXpert-label evaluation and optional RadGraph</td><td>Quality metrics merged with latency metrics</td></tr>
+            <tr><td>Day 6</td><td>Generate figures, tables, and qualitative examples</td><td>Paper-ready plots</td></tr>
+            <tr><td>Day 7</td><td>Write 8-page workshop paper</td><td>Complete draft with limitations and references</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="paper">
+        <h2>14. 8-page paper outline</h2>
+        <h3>Title</h3>
+        <p><strong>MedSpec-Bench: Visually Grounded Speculative Decoding for Medical Vision-Language Report Generation</strong></p>
+        <h3>Abstract</h3>
+        <p>Frame the problem: medical VLM deployment needs efficient inference, but speculative decoding speedups may not transfer cleanly to visually grounded medical generation. Introduce MedSpec-Bench, evaluate MIMIC-CXR-JPG report generation, compare image-aware vs text-only drafts, and report quality-retained speedup.</p>
+        <h3>Section plan</h3>
+        <table>
+          <thead><tr><th>Section</th><th>Page budget</th><th>Content</th></tr></thead>
+          <tbody>
+            <tr><td>1. Introduction</td><td>0.9 pages</td><td>Problem, motivation, thesis, contributions.</td></tr>
+            <tr><td>2. Background</td><td>0.8 pages</td><td>Speculative decoding, medical VLM report generation, clinical report metrics.</td></tr>
+            <tr><td>3. MedSpec-Bench</td><td>1.4 pages</td><td>Dataset, task, visual conditions, model pairs, metrics.</td></tr>
+            <tr><td>4. Experiments</td><td>1.0 page</td><td>Implementation details, models, decoding settings, hardware, sample size.</td></tr>
+            <tr><td>5. Results</td><td>2.2 pages</td><td>Acceptance, speedup, quality-retained speedup, general vs medical comparison.</td></tr>
+            <tr><td>6. Discussion</td><td>0.9 pages</td><td>What makes speedup clinically meaningful; deployment guidance.</td></tr>
+            <tr><td>7. Limitations and Conclusion</td><td>0.8 pages</td><td>Single dataset, limited models, automatic metrics, future work.</td></tr>
+          </tbody>
+        </table>
+        <h3>Draft contribution statement</h3>
+        <div class="callout blue">
+          <p>We introduce MedSpec-Bench, a benchmark for visually grounded speculative decoding in medical VLM report generation. Unlike prior efficiency evaluations that report raw latency or throughput, MedSpec-Bench asks whether speedup persists when the target model is conditioned on the clinical image and report quality is preserved. Using MIMIC-CXR-JPG, we compare image-aware drafts, text-only drafts, and no-image controls across general and medical draft-target pairs. Our evaluation combines draft-token acceptance, latency, throughput, and clinical report quality metrics to distinguish useful grounded acceleration from misleading language-prior speedup.</p>
+        </div>
+      </section>
+
+      <section id="risks">
+        <h2>15. Risks and fallback plans</h2>
+        <table>
+          <thead><tr><th>Risk</th><th>Impact</th><th>Fallback</th></tr></thead>
+          <tbody>
+            <tr><td>Medical model incompatible with draft model</td><td>Cannot run general→medical speculative decoding</td><td>Report compatibility barrier; run general→general plus n-gram/draft-free speculation on medical target.</td></tr>
+            <tr><td>Speculative decoding gives weak speedup</td><td>Headline speedup less exciting</td><td>Frame as workload/grounding analysis: report generation may still reveal acceptance differences; negative findings are useful.</td></tr>
+            <tr><td>CheXbert/RadGraph setup is slow</td><td>Quality evaluation delayed</td><td>Use MIMIC structured labels plus CheXpert labeler first; add LLM audit on 100 samples.</td></tr>
+            <tr><td>No-image outputs are refusals</td><td>Hard to compare reports</td><td>This supports the claim that no-image speedup is not clinically meaningful; quantify refusal/generic rate.</td></tr>
+            <tr><td>Target output changes across spec and baseline</td><td>Quality comparison becomes noisy</td><td>Use deterministic decoding, fixed prompts, and compare quality at aggregate level with bootstrap CIs.</td></tr>
+            <tr><td>Timing measurements noisy</td><td>Unstable latency claims</td><td>Warm up model, run repeated trials, report medians/IQR, use paired comparisons.</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="references">
+        <h2>16. References and useful sources</h2>
+        <ol>
+          <li>Johnson et al. <em>MIMIC-CXR Database</em>. PhysioNet. Dataset contains 377,110 images and 227,835 radiographic studies.</li>
+          <li>Johnson et al. <em>MIMIC-CXR-JPG: chest radiographs with structured labels</em>. PhysioNet. JPG version derived from MIMIC-CXR with structured labels from reports.</li>
+          <li>Smit et al. <em>CheXbert: Combining Automatic Labelers and Expert Annotations for Accurate Radiology Report Labeling Using BERT</em>. 2020.</li>
+          <li>Yu et al. <em>Evaluating progress in automatic chest X-ray radiology report generation</em>. Establishes RadGraph F1 and RadCliQ as meaningful report-generation metrics.</li>
+          <li>vLLM documentation. <em>Speculative Decoding</em>. Describes speculative decoding for reducing inter-token latency under medium-to-low QPS, memory-bound workloads.</li>
+          <li>vLLM blog. <em>How Speculative Decoding Boosts vLLM Performance</em>. Notes shared-vocabulary constraints for draft-target speculative decoding.</li>
+        </ol>
+        <p class="muted">When converting this spec into the actual paper, replace these with formal BibTeX entries and cite the official dataset/docs/papers directly.</p>
+      </section>
+
+      <footer>
+        MedSpec-Bench project spec • Generated for iterative planning and editing
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

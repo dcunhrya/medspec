@@ -1,0 +1,79 @@
+---
+description: MedSpec repository coding and workflow rules
+alwaysApply: true
+---
+
+# MedSpec Repository Rules
+
+These rules guide construction of the MedSpec-Bench repository. They are derived from the planning documents in `planning/` and should be followed for code, scripts, Slurm jobs, and experiment artifacts.
+
+## Source Ownership
+
+- Put reusable benchmark/library code in `src/medspec/`.
+- Put command-line entrypoints and Slurm submission scripts in `scripts/`.
+- Keep Slurm launchers thin: parse inputs, set environment, call `src/medspec/`, and exit with clear status.
+- Treat `vllm/` as the repo-local speculative decoding dependency. Wrap its Python API instead of duplicating speculative decoding logic in MedSpec.
+- Do not put durable benchmark logic directly in shell scripts.
+
+## Planned Package Areas
+
+- `src/medspec/data/`: MIMIC-CXR-JPG metadata loading, report extraction, subset schemas, visual-condition mappings, and validation.
+- `src/medspec/inference/`: prompt construction, vLLM invocation, visual condition routing, model-pair smoke tests, timing, and output logging.
+- `src/medspec/evaluation/`: CheXbert/CheXpert, optional RadGraph, metric merging, quality-retained speedup, and bootstrap confidence intervals.
+- `src/medspec/analysis/`: aggregation, figures, paper tables, qualitative examples, and statistics.
+- `scripts/slurm/`: `sbatch` templates and shared cluster environment setup.
+
+## Slurm Rules
+
+- Use the `pasteur` partition and account for cluster jobs.
+- Supported GPU names are `a6000`, `h200`, `a100`, and `l40s`.
+- Every Slurm job must write stdout and stderr to `slurm_logs/`.
+- Use run IDs and job names that encode model pair, condition, GPU, batch size, and speculative-token count.
+- Run smoke tests before full benchmark jobs.
+- Jobs should fail early when required dataset paths, model paths, or environment variables are missing.
+
+## Experiment Rules
+
+- Start with a 50-100 study development subset before scaling to 500-1,000 studies.
+- Keep the minimum viable matrix first: `target_image_no_spec`, `draft_image_target_image`, `draft_noimage_target_image`, `target_noimage_no_spec`, and `draft_noimage_target_noimage`.
+- Add wrong-image, blank-image, larger batch, and larger speculative-token conditions only after the minimum matrix runs end to end.
+- Log generated reports, timing, acceptance metrics, model metadata, GPU type, batch size, and speculative settings for every run.
+- Preserve failed rows with explicit errors instead of silently dropping them.
+
+## Evaluation Rules
+
+- Treat clinical-label agreement as the primary report-quality signal.
+- Use CheXbert or CheXpert-label metrics before optional RadGraph or LLM audit metrics.
+- Report raw speedup separately from quality-retained speedup.
+- Compute speedup against a matching baseline with the same target model, subset, GPU, batch size, max tokens, and sampling settings.
+- Use paired study-level comparisons and bootstrap confidence intervals for paper-ready claims when possible.
+
+## Branch And Commit Workflow
+
+- For every new large feature, create a dedicated branch before implementation.
+- Use descriptive branch names such as `feature/data-pipeline`, `feature/vllm-inference`, `feature/slurm-jobs`, or `feature/evaluation-metrics`.
+- Make commits along the way whenever the code successfully compiles or the current objective passes its relevant checks.
+- Do not wait until an entire large feature is complete before committing working milestones.
+- Keep commits focused on one coherent step, such as schema creation, inference wrapper, Slurm template, or evaluation merger.
+- Do not commit secrets, local dataset paths, model credentials, raw protected data, generated benchmark outputs, or large Slurm logs.
+
+## Validation Gates
+
+- Before main Slurm jobs, validate the dataset subset and run model-pair smoke tests.
+- Before committing Python code, run the most relevant compile, import, unit, or smoke check available for the changed area.
+- For vLLM-related changes, run focused vLLM tests when feasible, starting with `tests/v1/spec_decode/test_multimodal_text_only_draft.py`.
+- After substantial edits, check diagnostics and fix introduced lint or type issues.
+
+## Artifact Hygiene
+
+- Keep source, scripts, planning docs, and lightweight configs in git.
+- Keep generated outputs under `outputs/` or `results/`.
+- Keep Slurm logs under `slurm_logs/`.
+- Avoid hard-coded absolute dataset paths in source code; pass them through CLI arguments or config files.
+- Record enough run metadata to reproduce model, dataset, condition, hardware, and sampling settings.
+
+## Planning Alignment
+
+- Use `planning/implementation_checklist.md` as the execution order.
+- Use the phase docs in `planning/` as the source of truth for expected modules, scripts, schemas, and done criteria.
+- If implementation choices diverge from the planning docs, update the relevant planning doc in the same feature branch.
