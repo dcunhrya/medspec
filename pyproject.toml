@@ -1,7 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "medspec"
 version = "0.1.0"
-description = "Add your description here"
+description = "MedSpec-Bench speculative decoding benchmark scaffolding."
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "matplotlib>=3.10.9",
+    "numpy>=2.2,<2.3",
+    "vllm",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "tblib>=3.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.uv.sources]
+vllm = { path = "vllm", editable = true }

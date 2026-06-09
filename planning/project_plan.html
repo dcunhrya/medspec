@@ -438,24 +438,40 @@ Do not mention uncertainty about not being a physician. Do not include recommend
         <div class="callout orange">
           <strong>Important constraint:</strong> Draft-model speculative decoding usually requires compatible tokenizers/vocabularies and implementation support. Treat compatibility as an experimental result, not a minor setup issue.
         </div>
+        <div class="callout">
+          <strong>Serving backend:</strong> All benchmark inference runs through the repo-local <strong>vLLM</strong> Python API (<code>from vllm import LLM</code>). Hugging Face model IDs are passed as vLLM model identifiers; do not use <code>transformers</code> <code>generate()</code> or other HF-only inference paths for benchmark runs.
+        </div>
+        <h3>Selected models</h3>
+        <p>Use the smaller model as draft and the larger model as target within each domain. Pass these Hugging Face IDs to vLLM via <code>--target-model</code> and <code>--draft-model</code>.</p>
+        <table>
+          <thead>
+            <tr><th>Domain</th><th>Role</th><th>Model ID</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>General</td><td>Draft (2B)</td><td><code>Qwen/Qwen3-VL-2B-Instruct</code></td></tr>
+            <tr><td>General</td><td>Target (8B)</td><td><code>Qwen/Qwen3-VL-8B-Instruct</code></td></tr>
+            <tr><td>Medical</td><td>Draft (4B)</td><td><code>OctoMed/OctoMed-4B</code></td></tr>
+            <tr><td>Medical</td><td>Target (8B)</td><td><code>OctoMed/OctoMed-8B</code></td></tr>
+          </tbody>
+        </table>
         <h3>Primary model-pair categories</h3>
         <table>
           <thead>
-            <tr><th>Category</th><th>Example pattern</th><th>Priority</th><th>Question answered</th></tr>
+            <tr><th>Category</th><th>Draft → target</th><th>Priority</th><th>Question answered</th></tr>
           </thead>
           <tbody>
-            <tr><td>General → General</td><td>Small Qwen2.5-VL draft → larger Qwen2.5-VL target</td><td><span class="priority">Required</span></td><td>Baseline same-family speculative decoding.</td></tr>
-            <tr><td>General → Medical</td><td>Small general Qwen2.5-VL draft → medical Qwen/OctoMed-style target</td><td><span class="priority">Required if compatible</span></td><td>Does a general draft accelerate a medical target?</td></tr>
-            <tr><td>Medical → Medical</td><td>Small medical draft → larger medical target</td><td><span class="priority optional">Optional</span></td><td>Does medical domain alignment improve acceptance?</td></tr>
-            <tr><td>N-gram / draft-free</td><td>vLLM n-gram speculation or other draft-free method</td><td><span class="priority optional">Backup</span></td><td>Fallback if model-pair compatibility is limited.</td></tr>
+            <tr><td>General → General</td><td><code>Qwen/Qwen3-VL-2B-Instruct</code> → <code>Qwen/Qwen3-VL-8B-Instruct</code></td><td><span class="priority">Required</span></td><td>Baseline same-family speculative decoding.</td></tr>
+            <tr><td>General → Medical</td><td><code>Qwen/Qwen3-VL-2B-Instruct</code> → <code>OctoMed/OctoMed-8B</code></td><td><span class="priority">Required if compatible</span></td><td>Does a general draft accelerate a medical target?</td></tr>
+            <tr><td>Medical → Medical</td><td><code>OctoMed/OctoMed-4B</code> → <code>OctoMed/OctoMed-8B</code></td><td><span class="priority optional">Optional</span></td><td>Does medical domain alignment improve acceptance?</td></tr>
+            <tr><td>N-gram / draft-free</td><td>vLLM n-gram speculation on any supported target</td><td><span class="priority optional">Backup</span></td><td>Fallback if draft-model compatibility is limited.</td></tr>
           </tbody>
         </table>
         <h3>Model selection guidance</h3>
         <ul>
-          <li>Prioritize <strong>same-family pairs</strong> first. Do not spend multiple days forcing incompatible models.</li>
+          <li>Prioritize <strong>same-family pairs</strong> first. Start with the Qwen3-VL general pair before cross-domain pairs.</li>
           <li>Run a smoke test on 5 examples before committing any pair to the full benchmark.</li>
           <li>Record compatibility failures in a table: tokenizer match, vocabulary match, vLLM support, multimodal processor support, and whether inference runs.</li>
-          <li>For medical targets, favor models derived from the same base family as your draft model.</li>
+          <li>For general-to-medical pairs, treat tokenizer and vocabulary compatibility between Qwen3-VL and OctoMed as an experimental result.</li>
         </ul>
         <h3>Compatibility table template</h3>
         <table>
@@ -463,9 +479,9 @@ Do not mention uncertainty about not being a physician. Do not include recommend
             <tr><th>Draft</th><th>Target</th><th>Tokenizer/vocab compatible?</th><th>Runs in vLLM?</th><th>Use in paper?</th></tr>
           </thead>
           <tbody>
-            <tr><td>Small general VLM</td><td>Larger same-family general VLM</td><td>Yes/No</td><td>Yes/No</td><td>Main baseline</td></tr>
-            <tr><td>Small general VLM</td><td>Medical same-family VLM</td><td>Yes/No</td><td>Yes/No</td><td>Main domain-shift comparison</td></tr>
-            <tr><td>Small medical VLM</td><td>Medical larger VLM</td><td>Yes/No</td><td>Yes/No</td><td>Optional domain-aligned comparison</td></tr>
+            <tr><td><code>Qwen/Qwen3-VL-2B-Instruct</code></td><td><code>Qwen/Qwen3-VL-8B-Instruct</code></td><td>Yes/No</td><td>Yes/No</td><td>Main baseline</td></tr>
+            <tr><td><code>Qwen/Qwen3-VL-2B-Instruct</code></td><td><code>OctoMed/OctoMed-8B</code></td><td>Yes/No</td><td>Yes/No</td><td>Main domain-shift comparison</td></tr>
+            <tr><td><code>OctoMed/OctoMed-4B</code></td><td><code>OctoMed/OctoMed-8B</code></td><td>Yes/No</td><td>Yes/No</td><td>Optional domain-aligned comparison</td></tr>
             <tr><td>N-gram</td><td>Any supported target</td><td>N/A</td><td>Yes/No</td><td>Fallback / secondary baseline</td></tr>
           </tbody>
         </table>
@@ -670,7 +686,9 @@ Return JSON with fields:
         <p>Each output row should include:</p>
         <pre>{
   "study_id": "...",
-  "model_pair": "general_small_to_general_large",
+  "model_pair": "qwen3vl_2b_to_8b",
+  "target_model": "Qwen/Qwen3-VL-8B-Instruct",
+  "draft_model": "Qwen/Qwen3-VL-2B-Instruct",
   "condition": "draft_image_target_image",
   "draft_visual_context": "correct_image | no_image | wrong_image | blank_image",
   "target_visual_context": "correct_image | no_image",

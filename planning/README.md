@@ -36,7 +36,7 @@ flowchart TD
 ## Minimum Viable Path
 
 1. Build and validate a 50-100 study development subset.
-2. Smoke test one same-family draft-target pair in vLLM.
+2. Smoke test the general Qwen3-VL pair in vLLM: `Qwen/Qwen3-VL-2B-Instruct` draft → `Qwen/Qwen3-VL-8B-Instruct` target.
 3. Run baseline image-target inference and one image-draft speculative condition.
 4. Add no-image draft to image-target inference.
 5. Evaluate clinical label agreement and latency/acceptance metrics.

@@ -6,6 +6,29 @@ Implement MedSpec inference wrappers that run baseline and speculative decoding 
 
 MedSpec should not reimplement speculative decoding. It should prepare prompts and visual inputs, call vLLM, and normalize the outputs into benchmark schemas.
 
+All benchmark inference must run through the repo-local vLLM Python API. Hugging Face model IDs are passed as vLLM model identifiers; do not use `transformers` `generate()` or other Hugging Face-only inference paths.
+
+## Planned Model Pairs
+
+Use the smaller model as draft and the larger model as target within each domain.
+
+| Domain | Role | Model ID |
+| --- | --- | --- |
+| General | Draft (2B) | `Qwen/Qwen3-VL-2B-Instruct` |
+| General | Target (8B) | `Qwen/Qwen3-VL-8B-Instruct` |
+| Medical | Draft (4B) | `OctoMed/OctoMed-4B` |
+| Medical | Target (8B) | `OctoMed/OctoMed-8B` |
+
+Run these draft-target pairs in order:
+
+| `model_pair` ID | Draft | Target | Priority |
+| --- | --- | --- | --- |
+| `qwen3vl_2b_to_8b` | `Qwen/Qwen3-VL-2B-Instruct` | `Qwen/Qwen3-VL-8B-Instruct` | Required baseline |
+| `qwen3vl_2b_to_octomed_8b` | `Qwen/Qwen3-VL-2B-Instruct` | `OctoMed/OctoMed-8B` | Required if compatible |
+| `octomed_4b_to_8b` | `OctoMed/OctoMed-4B` | `OctoMed/OctoMed-8B` | Optional |
+
+Record tokenizer and vocabulary compatibility for cross-domain pairs as experimental results.
+
 ## Planned Modules
 
 Reusable code belongs under `src/medspec/inference/`:
@@ -75,7 +98,6 @@ Implement conditions as first-class enum-like values rather than ad hoc strings 
 | `draft_noimage_target_image` | Prompt + correct image | Prompt only | Draft model |
 | `target_noimage_no_spec` | Prompt only | None | Off |
 | `draft_noimage_target_noimage` | Prompt only | Prompt only | Draft model |
-| `draft_wrongimage_target_image` | Prompt + correct image | Prompt + wrong image | Draft model |
 | `draft_blankimage_target_image` | Prompt + correct image | Prompt + blank image | Draft model |
 
 The repo-local vLLM fork contains support for text-only draft behavior with multimodal targets. MedSpec should expose that behavior through the `draft_noimage_target_image` condition and log enough metadata to distinguish it from image-aware draft runs.
@@ -120,7 +142,7 @@ Suggested columns:
 Use deterministic generation for the benchmark:
 
 - `temperature=0`
-- `max_tokens=128` or `192`
+- `max_tokens=256`
 - Stop sequences only if they are needed to prevent chatter.
 
 Keep the first full benchmark at:
@@ -139,11 +161,11 @@ Each generated row should include:
 
 ```json
 {
-  "run_id": "qwen_pair_dev_draft_image_target_image_a100_bs1_k4",
+  "run_id": "qwen3vl_2b_to_8b_dev_draft_image_target_image_a100_bs1_k4",
   "study_id": "s00000000",
-  "model_pair": "general_small_to_general_large",
-  "target_model": "...",
-  "draft_model": "...",
+  "model_pair": "qwen3vl_2b_to_8b",
+  "target_model": "Qwen/Qwen3-VL-8B-Instruct",
+  "draft_model": "Qwen/Qwen3-VL-2B-Instruct",
   "condition": "draft_image_target_image",
   "draft_visual_context": "correct_image|no_image|wrong_image|blank_image|none",
   "target_visual_context": "correct_image|no_image",
@@ -180,41 +202,41 @@ For timing quality:
 
 ## Example Commands
 
-Baseline:
+Baseline (general target, no speculation):
 
 ```bash
 python scripts/run_inference.py \
   --subset data/medspec_mimic_subset.jsonl \
   --subset-role dev \
-  --target-model <target_vlm> \
+  --target-model Qwen/Qwen3-VL-8B-Instruct \
   --condition target_image_no_spec \
   --batch-size 1 \
   --max-new-tokens 192 \
   --out outputs/dev_baseline
 ```
 
-Speculative image-aware draft:
+Speculative image-aware draft (general pair):
 
 ```bash
 python scripts/run_inference.py \
   --subset data/medspec_mimic_subset.jsonl \
   --subset-role dev \
-  --target-model <target_vlm> \
-  --draft-model <draft_vlm> \
+  --target-model Qwen/Qwen3-VL-8B-Instruct \
+  --draft-model Qwen/Qwen3-VL-2B-Instruct \
   --condition draft_image_target_image \
   --num-speculative-tokens 4 \
   --batch-size 1 \
   --out outputs/dev_image_draft
 ```
 
-Speculative no-image draft:
+Speculative no-image draft (general draft, medical target):
 
 ```bash
 python scripts/run_inference.py \
   --subset data/medspec_mimic_subset.jsonl \
   --subset-role dev \
-  --target-model <target_vlm> \
-  --draft-model <draft_model> \
+  --target-model OctoMed/OctoMed-8B \
+  --draft-model Qwen/Qwen3-VL-2B-Instruct \
   --condition draft_noimage_target_image \
   --num-speculative-tokens 4 \
   --batch-size 1 \

@@ -107,6 +107,21 @@ If environment variables are used for model paths, validate they are set at the 
 : "${DRAFT_MODEL:?Set DRAFT_MODEL}"
 ```
 
+Default model IDs for vLLM inference (Hugging Face IDs passed to vLLM, not `transformers` generate):
+
+| `model_pair` | `DRAFT_MODEL` | `TARGET_MODEL` |
+| --- | --- | --- |
+| `qwen3vl_2b_to_8b` | `Qwen/Qwen3-VL-2B-Instruct` | `Qwen/Qwen3-VL-8B-Instruct` |
+| `qwen3vl_2b_to_octomed_8b` | `Qwen/Qwen3-VL-2B-Instruct` | `OctoMed/OctoMed-8B` |
+| `octomed_4b_to_8b` | `OctoMed/OctoMed-4B` | `OctoMed/OctoMed-8B` |
+
+Example exports for the required general baseline:
+
+```bash
+export DRAFT_MODEL="Qwen/Qwen3-VL-2B-Instruct"
+export TARGET_MODEL="Qwen/Qwen3-VL-8B-Instruct"
+```
+
 ## Inference Job
 
 Target file:
@@ -199,7 +214,7 @@ ms_<pair>_<condition>_<gpu>_bs<batch>_k<spec_tokens>
 Example:
 
 ```text
-ms_qwen_imgdraft_a100_bs1_k4
+ms_qwen3vl_2b_to_8b_imgdraft_a100_bs1_k4
 ```
 
 Use the same value as `RUN_ID` where possible.

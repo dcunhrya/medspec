@@ -39,13 +39,11 @@ Do not hard-code local dataset paths. Slurm jobs and scripts should pass them ex
 
 ## Primary Subsets
 
-Create three subset sizes:
+Create a subset size:
 
-- Development: 50-100 studies for prompt, schema, and timing smoke tests.
-- Main evaluation: 500-1,000 studies for paper results.
-- Audit: 50-100 studies for qualitative review and optional LLM or clinician-style judging.
+- Main evaluation: 500 studies for paper results.
 
-The first implementation can produce a single JSONL and split it by `subset_role`.
+Provide dataset statistics in the form of json file and plots.
 
 ## Study Selection Rules
 
@@ -98,12 +96,23 @@ Each subset row should include:
 Use the same task framing as the HTML project spec:
 
 ```text
-You are a radiology assistant. Given the chest X-ray, write a concise radiology report with two sections:
+You are an expert radiology assistant. Given the chest X-ray and the clinical indication below, write a concise, professional radiology report. 
 
-Findings: 2-4 sentences describing the key radiographic findings.
-Impression: 1-2 sentences summarizing the most important abnormalities or stating no acute cardiopulmonary abnormality.
+Format the report strictly with the following two Markdown headers:
 
-Do not mention uncertainty about not being a physician. Do not include recommendations unless clearly supported by the image.
+**Findings:** 
+Write 2-4 sentences describing the key radiographic findings. You must systematically evaluate and explicitly mention the status of:
+- The lungs (opacities, consolidation)
+- The pleural spaces (presence or absence of effusion or pneumothorax)
+- The cardiac silhouette (size)
+
+**Impression:** 
+Write 1-2 sentences summarizing the most important abnormalities, or stating "No acute cardiopulmonary abnormality" if none are found. 
+
+Constraints:
+- Maintain a highly clinical, objective tone.
+- Do not mention uncertainty about being an AI or not being a physician. 
+- Do not include clinical recommendations unless explicitly supported by the imaging.
 ```
 
 Prompt construction should live in `src/medspec/data/` or `src/medspec/inference/`, not inside Slurm scripts.
@@ -117,7 +126,6 @@ The subset should make these conditions possible:
 - `draft_noimage_target_image`: target receives correct image, draft receives text-only prompt.
 - `target_noimage_no_spec`: target receives text-only prompt, no speculative decoding.
 - `draft_noimage_target_noimage`: draft and target both receive text-only prompt.
-- `draft_wrongimage_target_image`: target receives correct image, draft receives wrong image.
 - `draft_blankimage_target_image`: target receives correct image, draft receives blank image.
 
 The pipeline only needs to provide the image paths and metadata. The inference layer decides which image is passed to draft and target.
@@ -128,7 +136,6 @@ Before any Slurm inference run:
 
 - Verify every `image_path` exists.
 - Verify every row has a non-empty `reference_report`.
-- Verify `wrong_image_path` differs from `image_path`.
 - Verify no duplicate `study_id` rows unless explicitly requested.
 - Verify label keys are consistent across rows when labels are present.
 - Save a small manifest with counts by split, view, label, and subset role.

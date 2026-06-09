@@ -134,7 +134,7 @@ Do not add optional experiments until:
 The minimum successful project deliverable is:
 
 - One validated MIMIC-CXR-JPG subset.
-- One compatible draft-target model pair.
+- One compatible draft-target model pair via vLLM, starting with `Qwen/Qwen3-VL-2B-Instruct` → `Qwen/Qwen3-VL-8B-Instruct`.
 - Three core conditions: `target_image_no_spec`, `draft_image_target_image`, and `draft_noimage_target_image`.
 - Latency, acceptance, and clinical-label quality metrics.
 - A quality-retained speedup table.

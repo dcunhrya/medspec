@@ -15,11 +15,20 @@ The main comparisons are:
 
 ## Model-Pair Order
 
+All inference runs through vLLM. Use the smaller model as draft and the larger model as target.
+
+| Domain | Role | Model ID |
+| --- | --- | --- |
+| General | Draft (2B) | `Qwen/Qwen3-VL-2B-Instruct` |
+| General | Target (8B) | `Qwen/Qwen3-VL-8B-Instruct` |
+| Medical | Draft (4B) | `OctoMed/OctoMed-4B` |
+| Medical | Target (8B) | `OctoMed/OctoMed-8B` |
+
 Run model pairs in this order:
 
-1. Same-family general VLM draft and target.
-2. General draft to medical target, if tokenizer and vLLM compatibility allow.
-3. Medical draft to medical target, only after the first two are stable.
+1. `qwen3vl_2b_to_8b`: `Qwen/Qwen3-VL-2B-Instruct` draft → `Qwen/Qwen3-VL-8B-Instruct` target.
+2. `qwen3vl_2b_to_octomed_8b`: `Qwen/Qwen3-VL-2B-Instruct` draft → `OctoMed/OctoMed-8B` target, if tokenizer and vLLM compatibility allow.
+3. `octomed_4b_to_8b`: `OctoMed/OctoMed-4B` draft → `OctoMed/OctoMed-8B` target, only after the first two are stable.
 4. N-gram or draft-free speculation fallback if draft-model compatibility blocks the medical target.
 
 Compatibility failures should be reported as results, not hidden.
@@ -73,7 +82,7 @@ Purpose:
 
 ### Stage C: Main Benchmark
 
-Subset: 500-1,000 studies.
+Subset: 500 studies.
 
 Purpose:
 
