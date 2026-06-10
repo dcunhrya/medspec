@@ -140,6 +140,30 @@ def _combine_report(findings: str, impression: str) -> str:
     return "\n\n".join(parts)
 
 
+def parse_markdown_report_sections(text: str) -> tuple[str | None, str | None]:
+    """Parse ``**Findings:**`` and ``**Impression:**`` sections from model output."""
+    if not text or not text.strip():
+        return None, None
+
+    findings = _extract_markdown_section(text, "Findings")
+    impression = _extract_markdown_section(text, "Impression")
+    if findings is None and impression is None:
+        return None, None
+    return findings, impression
+
+
+def _extract_markdown_section(text: str, header: str) -> str | None:
+    pattern = re.compile(
+        rf"\*\*{re.escape(header)}:\*\*\s*(.*?)(?=\n\s*\*\*[A-Za-z ]+:\*\*|\Z)",
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+    match = pattern.search(text)
+    if not match:
+        return None
+    cleaned = _normalize_whitespace(match.group(1))
+    return cleaned or None
+
+
 def _has_diagnostic_content(text: str) -> bool:
     upper = text.upper().strip()
     if not upper:
