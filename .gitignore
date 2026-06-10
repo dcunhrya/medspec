@@ -8,3 +8,6 @@ slurm_logs/*
 !outputs/.gitkeep
 !results/.gitkeep
 !slurm_logs/.gitkeep
+
+__pycache__/
+*.py[cod]
