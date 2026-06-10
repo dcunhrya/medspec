@@ -11,7 +11,7 @@ The research specification lives in `planning/project_plan.html`. The markdown f
 - `phase_2_vllm_inference.md`: vLLM wrapper design, inference conditions, speculative decoding configuration, and output logging.
 - `phase_3_slurm_scripts.md`: CLI scripts, `sbatch` templates, job naming, logs, and cluster execution patterns.
 - `phase_4_evaluation.md`: clinical quality metrics, efficiency metrics, audit strategy, and merged metric schemas.
-- `phase_5_experiments_and_analysis.md`: smoke tests, experiment matrix, aggregation, figures, and paper-ready tables.
+- `phase_5_experiments_and_analysis.md`: full main-benchmark run matrix, example commands, compute budget, aggregation, figures, and paper-ready tables.
 - `implementation_checklist.md`: execution order and acceptance criteria for each phase.
 
 ## Repository Ownership Boundaries

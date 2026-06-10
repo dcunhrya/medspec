@@ -82,12 +82,32 @@ Purpose:
 
 ### Stage C: Main Benchmark
 
-Subset: 500 studies.
+Subset: 500 studies (`data/medspec_mimic_main_500.jsonl`).
 
 Purpose:
 
 - Produce main latency, acceptance, and quality results.
 - Generate paper figures and tables.
+
+Settings:
+
+- `batch_size=1`
+- `num_speculative_tokens=4`
+- `max_new_tokens=256`
+- `repeats=3` for timing runs (one JSONL row per study per repeat; aggregate medians in analysis)
+- `temperature=0`, `top_p=1.0`
+- Exclude warmup rows (`is_warmup=true`) from timing aggregates
+- Preferred GPU: `a100` for stable timing; record `cuda_device_name` in every row
+
+Run ID pattern:
+
+```text
+<pair_or_baseline>_main_<condition>_bs1_k4
+```
+
+Example: `qwen3vl_2b_to_8b_main_draft_image_target_image_bs1_k4`
+
+GPU type is recorded in `run_config.json`, not embedded in `run_id`.
 
 ### Stage D: Optional Extensions
 
@@ -98,6 +118,210 @@ Run only after the main benchmark is complete:
 - Speculative tokens 8.
 - Medical-to-medical model pair.
 - Additional quality metrics.
+
+## Full Main-Benchmark Run Matrix
+
+Run every row on the frozen 500-study main subset. Submit via Phase 3 Slurm templates once Stage B completes.
+
+### Required Target-Only Baselines
+
+These separate target-model behavior from speculative-decoding effects. Speedup in Phase 4 is computed against the matching baseline (same target model, visual context, GPU, batch size, and sampling settings).
+
+| Run ID prefix | Target | Condition |
+| --- | --- | --- |
+| `qwen3vl_8b_main_target_image_no_spec` | `Qwen/Qwen3-VL-8B-Instruct` | `target_image_no_spec` |
+| `qwen3vl_8b_main_target_noimage_no_spec` | `Qwen/Qwen3-VL-8B-Instruct` | `target_noimage_no_spec` |
+| `octomed_8b_main_target_image_no_spec` | `OctoMed/OctoMed-8B` | `target_image_no_spec` |
+| `octomed_8b_main_target_noimage_no_spec` | `OctoMed/OctoMed-8B` | `target_noimage_no_spec` |
+
+### Speculative Runs by Model Pair
+
+**Pair 1: `qwen3vl_2b_to_8b`** (run first; required for minimum deliverable)
+
+| Condition | Priority |
+| --- | --- |
+| `draft_image_target_image` | Required |
+| `draft_noimage_target_image` | Required |
+| `draft_noimage_target_noimage` | Required (baseline: `target_noimage_no_spec`) |
+| `draft_wrongimage_target_image` | Stage D |
+| `draft_blankimage_target_image` | Stage D |
+
+**Pair 2: `qwen3vl_2b_to_octomed_8b`** (only if compatibility CSV marks pair as recommended)
+
+| Condition | Priority |
+| --- | --- |
+| `draft_noimage_target_image` | Required cross-domain test |
+| `draft_image_target_image` | If load succeeds |
+
+**Pair 3: `octomed_4b_to_8b`** (after Pair 1 is stable)
+
+| Condition | Priority |
+| --- | --- |
+| `draft_image_target_image` | Required |
+| `draft_noimage_target_image` | Required |
+| `draft_noimage_target_noimage` | Required |
+| `draft_wrongimage_target_image` | Stage D |
+| `draft_blankimage_target_image` | Stage D |
+
+### Compute Budget (Planning Estimate)
+
+Approximate generation count for Stage C core matrix (Tier 1 only, no Stage D):
+
+- 4 baselines × 500 studies × 3 repeats = 6,000 generations
+- Pair 1: 3 speculative conditions × 500 × 3 = 4,500
+- Pair 3: 3 speculative conditions × 500 × 3 = 4,500 (if run)
+- Pair 2: 1–2 conditions × 500 × 3 = 1,500–3,000 (if compatible)
+
+Total Tier 1 main benchmark: roughly 16,000–18,000 generations before evaluation. Stage D and additional pairs increase this substantially. Use Stage B dev runs to estimate wall-clock time per study before launching the full grid.
+
+## Main-Benchmark Example Commands
+
+All commands use `--subset data/medspec_mimic_main_500.jsonl`, `--subset-role main`, `--batch-size 1`, `--max-new-tokens 256`, and `--repeats 3`. Launch through `scripts/slurm/submit_inference.sbatch` in production.
+
+General target baseline, image condition:
+
+```bash
+python scripts/run_inference.py \
+  --subset data/medspec_mimic_main_500.jsonl \
+  --subset-role main \
+  --target-model Qwen/Qwen3-VL-8B-Instruct \
+  --condition target_image_no_spec \
+  --batch-size 1 \
+  --max-new-tokens 256 \
+  --repeats 3 \
+  --out outputs/qwen3vl_8b_main_target_image_no_spec
+```
+
+General target baseline, no-image condition:
+
+```bash
+python scripts/run_inference.py \
+  --subset data/medspec_mimic_main_500.jsonl \
+  --subset-role main \
+  --target-model Qwen/Qwen3-VL-8B-Instruct \
+  --condition target_noimage_no_spec \
+  --batch-size 1 \
+  --max-new-tokens 256 \
+  --repeats 3 \
+  --out outputs/qwen3vl_8b_main_target_noimage_no_spec
+```
+
+Medical target baselines:
+
+```bash
+python scripts/run_inference.py \
+  --subset data/medspec_mimic_main_500.jsonl \
+  --subset-role main \
+  --target-model OctoMed/OctoMed-8B \
+  --condition target_image_no_spec \
+  --batch-size 1 \
+  --max-new-tokens 256 \
+  --repeats 3 \
+  --out outputs/octomed_8b_main_target_image_no_spec
+
+python scripts/run_inference.py \
+  --subset data/medspec_mimic_main_500.jsonl \
+  --subset-role main \
+  --target-model OctoMed/OctoMed-8B \
+  --condition target_noimage_no_spec \
+  --batch-size 1 \
+  --max-new-tokens 256 \
+  --repeats 3 \
+  --out outputs/octomed_8b_main_target_noimage_no_spec
+```
+
+Speculative image-aware draft, general pair:
+
+```bash
+python scripts/run_inference.py \
+  --subset data/medspec_mimic_main_500.jsonl \
+  --subset-role main \
+  --target-model Qwen/Qwen3-VL-8B-Instruct \
+  --draft-model Qwen/Qwen3-VL-2B-Instruct \
+  --condition draft_image_target_image \
+  --num-speculative-tokens 4 \
+  --batch-size 1 \
+  --max-new-tokens 256 \
+  --repeats 3 \
+  --out outputs/qwen3vl_2b_to_8b_main_draft_image_target_image
+```
+
+Speculative no-image draft, image target, general pair:
+
+```bash
+python scripts/run_inference.py \
+  --subset data/medspec_mimic_main_500.jsonl \
+  --subset-role main \
+  --target-model Qwen/Qwen3-VL-8B-Instruct \
+  --draft-model Qwen/Qwen3-VL-2B-Instruct \
+  --condition draft_noimage_target_image \
+  --num-speculative-tokens 4 \
+  --batch-size 1 \
+  --max-new-tokens 256 \
+  --repeats 3 \
+  --out outputs/qwen3vl_2b_to_8b_main_draft_noimage_target_image
+```
+
+Speculative no-image draft and target, general pair:
+
+```bash
+python scripts/run_inference.py \
+  --subset data/medspec_mimic_main_500.jsonl \
+  --subset-role main \
+  --target-model Qwen/Qwen3-VL-8B-Instruct \
+  --draft-model Qwen/Qwen3-VL-2B-Instruct \
+  --condition draft_noimage_target_noimage \
+  --num-speculative-tokens 4 \
+  --batch-size 1 \
+  --max-new-tokens 256 \
+  --repeats 3 \
+  --out outputs/qwen3vl_2b_to_8b_main_draft_noimage_target_noimage
+```
+
+Speculative image-aware draft, medical pair:
+
+```bash
+python scripts/run_inference.py \
+  --subset data/medspec_mimic_main_500.jsonl \
+  --subset-role main \
+  --target-model OctoMed/OctoMed-8B \
+  --draft-model OctoMed/OctoMed-4B \
+  --condition draft_image_target_image \
+  --num-speculative-tokens 4 \
+  --batch-size 1 \
+  --max-new-tokens 256 \
+  --repeats 3 \
+  --out outputs/octomed_4b_to_8b_main_draft_image_target_image
+```
+
+Speculative cross-domain draft, medical target:
+
+```bash
+python scripts/run_inference.py \
+  --subset data/medspec_mimic_main_500.jsonl \
+  --subset-role main \
+  --target-model OctoMed/OctoMed-8B \
+  --draft-model Qwen/Qwen3-VL-2B-Instruct \
+  --condition draft_noimage_target_image \
+  --num-speculative-tokens 4 \
+  --batch-size 1 \
+  --max-new-tokens 256 \
+  --repeats 3 \
+  --out outputs/qwen3vl_2b_to_octomed_8b_main_draft_noimage_target_image
+```
+
+Stage D wrong-image and blank-image commands follow the same pattern with `--condition draft_wrongimage_target_image` or `--condition draft_blankimage_target_image`.
+
+## Stop-Go Gates
+
+Do not launch Stage C until:
+
+- Phase 2 Tier 1 minimum matrix passes on the dev subset.
+- Phase 3 Slurm smoke test completes on the cluster.
+- Phase 4 evaluation code consumes at least one dev inference output.
+- Stage B provides per-study runtime and peak GPU memory estimates.
+
+Do not launch Stage D until Stage C evaluation metrics are merged and at least one main figure can be generated.
 
 ## Required Figures
 

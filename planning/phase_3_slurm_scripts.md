@@ -154,7 +154,7 @@ Required variables:
 - `CONDITION`
 - `NUM_SPECULATIVE_TOKENS`
 - `BATCH_SIZE`
-- `MAX_NEW_TOKENS`
+- `MAX_NEW_TOKENS` (default: `256`)
 - `RUN_ID`
 
 `DRAFT_MODEL` is required only for draft-model speculative conditions.

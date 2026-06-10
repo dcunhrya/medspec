@@ -42,22 +42,23 @@ Acceptance criteria:
 
 Implementation tasks:
 
-- Implement visual-condition definitions.
-- Implement prompt construction.
-- Implement vLLM target and draft model loading.
-- Implement speculative config construction.
-- Implement baseline and speculative generation.
+- Wrap Phase 1 `visual_conditions.py` and `prompt.py` in inference modules (do not duplicate).
+- Implement vLLM multimodal request construction and speculative config.
+- Implement blank-image caching for `draft_blankimage_target_image`.
+- Implement baseline and speculative generation with warmup exclusion and repeat handling.
 - Extract or record timing, throughput, and acceptance metrics.
-- Add `scripts/smoke_test_pairs.py`.
-- Add `scripts/run_inference.py`.
+- Add `scripts/smoke_test_pairs.py`, `scripts/run_inference.py`, and `scripts/validate_inference_outputs.py`.
+- Add CPU unit tests for condition routing, output normalization, and validation.
 
 Acceptance criteria:
 
-- Baseline image-target inference runs on 5 examples.
-- `draft_image_target_image` runs on 5 examples for at least one compatible pair.
-- `draft_noimage_target_image` runs or fails with a documented vLLM/model compatibility reason.
-- Output JSONL rows include run metadata, generated text, timing fields, and acceptance fields.
+- Multimodal spike: `target_image_no_spec` runs on 1–2 dev examples.
+- Speculative spike: `draft_image_target_image` runs on 1–2 dev examples for `qwen3vl_2b_to_8b`.
+- Smoke tests write `results/compatibility/model_pair_compatibility.csv` with load time and peak memory.
+- Tier 1 minimum matrix runs on the dev subset for `qwen3vl_2b_to_8b` with `repeats=1`.
+- Output JSONL rows include run metadata, generated text, timing fields, acceptance fields, and `is_warmup`.
 - Failed examples are logged without corrupting completed rows.
+- Full 500-study main benchmark is deferred to Phase 5.
 
 ## Phase 3: Slurm Scripts
 
