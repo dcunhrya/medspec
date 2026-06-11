@@ -9,7 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from medspec.data.schema import SubsetRow
-from medspec.inference.conditions import get_condition, resolve_inputs
+from medspec.inference.conditions import ResolvedInputs, get_condition, resolve_inputs
+from medspec.inference.env import ensure_runtime_env
 from medspec.inference.logging import append_warning, configure_run_logging, read_warnings
 from medspec.inference.outputs import (
     GenerationContext,
@@ -43,14 +44,21 @@ def run_inference_job(
     condition: str,
     subset_role: str,
     run_id: str | None = None,
+    target_model_revision: str | None = None,
+    draft_model_revision: str | None = None,
     num_speculative_tokens: int = DEFAULT_NUM_SPECULATIVE_TOKENS,
     batch_size: int = DEFAULT_BATCH_SIZE,
     max_new_tokens: int = 256,
     repeats: int = 1,
     warmup: bool = True,
     tensor_parallel_size: int = 1,
+    draft_tensor_parallel_size: int | None = None,
     gpu_memory_utilization: float = 0.9,
     allowed_local_media_path: str | None = None,
+    enforce_eager: bool = False,
+    max_model_len: int = 4096,
+    max_num_batched_tokens: int | None = None,
+    quantization: str | None = None,
     command: str | None = None,
     dataset_path: Path | None = None,
 ) -> InferenceJobResult:
@@ -64,6 +72,7 @@ def run_inference_job(
         raise ValueError(f"Condition {condition} requires draft_model")
 
     resolved_run_id = run_id or run_dir.name
+    ensure_runtime_env()
     logger = configure_run_logging(run_dir)
     warnings: list[str] = []
 
@@ -74,70 +83,84 @@ def run_inference_job(
             target_model=target_model,
             draft_model=draft_model,
             condition=condition,
+            target_model_revision=target_model_revision,
+            draft_model_revision=draft_model_revision,
             num_speculative_tokens=num_speculative_tokens,
             max_new_tokens=max_new_tokens,
             tensor_parallel_size=tensor_parallel_size,
+            draft_tensor_parallel_size=draft_tensor_parallel_size,
             gpu_memory_utilization=gpu_memory_utilization,
             batch_size=batch_size,
             allowed_local_media_path=allowed_local_media_path,
+            enforce_eager=enforce_eager,
+            max_model_len=max_model_len,
+            max_num_batched_tokens=max_num_batched_tokens,
+            quantization=quantization,
         )
     )
-    engine = client.load()
-    logger.info(
-        "Loaded target model %s in %.2fs",
-        target_model,
-        engine.load_time_s,
-    )
-
-    all_rows: list[Any] = []
-    acceptance_metrics_seen = False
-
-    if warmup and subset_rows:
-        warmup_row = subset_rows[0]
-        logger.info("Running warmup generation for study %s", warmup_row.study_id)
-        all_rows.append(
-            _generate_one(
-                client=client,
-                row=warmup_row,
-                context=GenerationContext(
-                    run_id=resolved_run_id,
-                    subset_role=subset_role,
-                    target_model=target_model,
-                    draft_model=draft_model,
-                    condition=condition,
-                    num_speculative_tokens=effective_spec_tokens,
-                    batch_size=batch_size,
-                    repeat_index=0,
-                    is_warmup=True,
-                ),
-                warnings=warnings,
-            )
+    engine = None
+    try:
+        engine = client.load()
+        logger.info(
+            "Loaded target model %s in %.2fs",
+            target_model,
+            engine.load_time_s,
         )
 
-    for repeat_index in range(1, repeats + 1):
-        for row in subset_rows:
-            generation_row = _generate_one(
-                client=client,
-                row=row,
-                context=GenerationContext(
-                    run_id=resolved_run_id,
-                    subset_role=subset_role,
-                    target_model=target_model,
-                    draft_model=draft_model,
-                    condition=condition,
-                    num_speculative_tokens=effective_spec_tokens,
-                    batch_size=batch_size,
-                    repeat_index=repeat_index,
-                    is_warmup=False,
-                ),
-                warnings=warnings,
+        all_rows: list[Any] = []
+        acceptance_metrics_seen = False
+
+        if warmup and subset_rows:
+            warmup_row = subset_rows[0]
+            logger.info("Running warmup generation for study %s", warmup_row.study_id)
+            all_rows.append(
+                _generate_one(
+                    client=client,
+                    row=warmup_row,
+                    context=GenerationContext(
+                        run_id=resolved_run_id,
+                        subset_role=subset_role,
+                        target_model=target_model,
+                        draft_model=draft_model,
+                        condition=condition,
+                        num_speculative_tokens=effective_spec_tokens,
+                        batch_size=batch_size,
+                        repeat_index=0,
+                        is_warmup=True,
+                    ),
+                    warnings=warnings,
+                )
             )
-            if (
-                not generation_row.is_warmup
-                and generation_row.acceptance_rate is not None
-            ):
-                acceptance_metrics_seen = True
-            all_rows.append(generation_row)
+
+        for repeat_index in range(1, repeats + 1):
+            for row in subset_rows:
+                generation_row = _generate_one(
+                    client=client,
+                    row=row,
+                    context=GenerationContext(
+                        run_id=resolved_run_id,
+                        subset_role=subset_role,
+                        target_model=target_model,
+                        draft_model=draft_model,
+                        condition=condition,
+                        num_speculative_tokens=effective_spec_tokens,
+                        batch_size=batch_size,
+                        repeat_index=repeat_index,
+                        is_warmup=False,
+                    ),
+                    warnings=warnings,
+                )
+                if (
+                    not generation_row.is_warmup
+                    and generation_row.acceptance_rate is not None
+                ):
+                    acceptance_metrics_seen = True
+                all_rows.append(generation_row)
+    finally:
+        client.shutdown()
+
+    if engine is None:
+        raise RuntimeError("Failed to load vLLM engine")
 
     for warning in warnings:
         append_warning(run_dir, warning)
@@ -161,6 +184,9 @@ def run_inference_job(
         vllm_engine_args=engine.engine_args,
         num_repeats=repeats,
         warmup_example_count=1 if warmup and subset_rows else 0,
+        target_model_revision=target_model_revision,
+        draft_model_revision=draft_model_revision,
+        draft_tensor_parallel_size=draft_tensor_parallel_size,
         warnings=warnings + read_warnings(run_dir),
     )
     write_run_artifacts(
@@ -208,6 +234,10 @@ def _generate_one(
         request = build_vllm_request(prompt_bundle, resolved)
         reset_peak_gpu_memory()
         request_output, timing, speculative = client.generate_with_metrics(request)
+        if context.draft_model and not _has_acceptance_metrics(speculative):
+            warnings.append(
+                f"Study {row.study_id}: speculative acceptance metrics unavailable"
+            )
         if timing.latency_total_ms <= 0:
             timing = TimingSample(latency_total_ms=0.0)
         return build_generation_row(
@@ -223,12 +253,20 @@ def _generate_one(
         )
     except Exception as exc:
         warnings.append(f"Study {row.study_id} failed: {exc}")
-        resolved = resolve_inputs(row, context.condition)
-        prompt_bundle = build_prompt_bundle(
-            clinical_indication=row.clinical_indication,
-            target_model=context.target_model,
-            resolved=resolved,
-        )
+        try:
+            resolved = resolve_inputs(row, context.condition)
+            prompt_bundle = build_prompt_bundle(
+                clinical_indication=row.clinical_indication,
+                target_model=context.target_model,
+                resolved=resolved,
+            )
+        except Exception:
+            resolved = _fallback_resolved_inputs(context.condition)
+            prompt_bundle = build_prompt_bundle(
+                clinical_indication=row.clinical_indication,
+                target_model=context.target_model,
+                resolved=resolved,
+            )
         return build_generation_row(
             row=row,
             context=context,
@@ -240,3 +278,32 @@ def _generate_one(
             error=str(exc),
             peak_memory_mb=peak_gpu_memory_mb(),
         )
+
+
+def _has_acceptance_metrics(speculative: Any | None) -> bool:
+    if speculative is None:
+        return False
+    return any(
+        getattr(speculative, field) is not None
+        for field in (
+            "accepted_tokens",
+            "proposed_tokens",
+            "acceptance_rate",
+            "mean_accepted_tokens_per_step",
+        )
+    )
+
+
+def _fallback_resolved_inputs(condition_name: str) -> ResolvedInputs:
+    condition = get_condition(condition_name)
+    return ResolvedInputs(
+        condition=condition,
+        target_image_path=None,
+        target_image_rel_path=None,
+        draft_image_path=None,
+        draft_image_rel_path=None,
+        target_visual_context=condition.target_input,
+        draft_visual_context=condition.draft_input or "none",
+        wrong_image_study_id=None,
+        draft_image_routing="unresolved_error",
+    )

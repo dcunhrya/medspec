@@ -11,6 +11,7 @@ DATA_DIR = REPO_ROOT / "data"
 OUTPUTS_DIR = REPO_ROOT / "outputs"
 RESULTS_DIR = REPO_ROOT / "results"
 SLURM_LOGS_DIR = REPO_ROOT / "slurm_logs"
+MODEL_CACHE_DIR = Path("/pasteur/u/rdcunha/models")
 
 SUPPORTED_GPUS = ("a6000", "h200", "a100", "l40s")
 
@@ -24,7 +25,7 @@ DEFAULT_MODEL_IDS = {
 
 def ensure_runtime_directories() -> None:
     """Create local artifact directories used by scripts and Slurm jobs."""
-    for path in (DATA_DIR, OUTPUTS_DIR, RESULTS_DIR, SLURM_LOGS_DIR):
+    for path in (DATA_DIR, OUTPUTS_DIR, RESULTS_DIR, SLURM_LOGS_DIR, MODEL_CACHE_DIR):
         path.mkdir(parents=True, exist_ok=True)
 
 

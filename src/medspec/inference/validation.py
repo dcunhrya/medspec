@@ -18,6 +18,7 @@ def validate_run_directory(run_dir: Path) -> dict[str, Any]:
         "generations.jsonl",
         "run_config.json",
         "timing_summary.json",
+        "validation_report.json",
     )
     for filename in required_files:
         if not (run_dir / filename).is_file():
@@ -67,8 +68,14 @@ def _validate_row_invariants(
     if condition.uses_speculative_decoding:
         if not draft_model:
             errors.append(f"{prefix} speculative condition missing draft_model")
+        if row.get("speculation_method") != "draft_model":
+            errors.append(f"{prefix} speculative condition must use draft_model")
+        if row.get("num_speculative_tokens") in (None, 0):
+            errors.append(f"{prefix} speculative condition missing num_speculative_tokens")
     elif draft_model is not None:
         errors.append(f"{prefix} non-speculative condition must have draft_model=null")
+    elif row.get("speculation_method") is not None:
+        errors.append(f"{prefix} non-speculative condition must have speculation_method=null")
 
     if not condition.uses_speculative_decoding:
         for field in (
@@ -92,6 +99,9 @@ def _validate_row_invariants(
             f"{prefix} draft_visual_context expected {expected_draft}, "
             f"got {row.get('draft_visual_context')!r}"
         )
+
+    if row.get("batch_size") != 1:
+        errors.append(f"{prefix} batch_size must be 1 for Phase 2")
 
     if row.get("is_warmup") and row.get("error"):
         warnings.append(f"{prefix} warmup row also has error set")

@@ -8,7 +8,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from medspec.data.schema import SubsetRow
+from medspec.config import MODEL_CACHE_DIR
+from medspec.data.schema import SubsetRow, write_jsonl
 from medspec.inference.conditions import get_condition
 from medspec.inference.model_pairs import MODEL_PAIRS, ModelPairConfig
 from medspec.inference.timing import peak_gpu_memory_mb
@@ -45,8 +46,16 @@ def check_tokenizer_compatibility(
         return None, None, "transformers not installed"
 
     try:
-        draft_tok = AutoTokenizer.from_pretrained(draft_model, trust_remote_code=True)
-        target_tok = AutoTokenizer.from_pretrained(target_model, trust_remote_code=True)
+        draft_tok = AutoTokenizer.from_pretrained(
+            draft_model,
+            trust_remote_code=True,
+            cache_dir=str(MODEL_CACHE_DIR),
+        )
+        target_tok = AutoTokenizer.from_pretrained(
+            target_model,
+            trust_remote_code=True,
+            cache_dir=str(MODEL_CACHE_DIR),
+        )
     except Exception as exc:
         return None, None, f"tokenizer load failed: {exc}"
 
@@ -66,6 +75,9 @@ def run_pair_smoke(
     baseline_condition: str = "target_image_no_spec",
     speculative_condition: str = "draft_image_target_image",
     max_new_tokens: int = 32,
+    enforce_eager: bool = False,
+    max_model_len: int = 4096,
+    gpu_memory_utilization: float = 0.9,
 ) -> list[CompatibilityResult]:
     results: list[CompatibilityResult] = []
     example_rows = subset_rows[:1]
@@ -88,6 +100,9 @@ def run_pair_smoke(
         condition=baseline_condition,
         draft_model=None,
         max_new_tokens=max_new_tokens,
+        enforce_eager=enforce_eager,
+        max_model_len=max_model_len,
+        gpu_memory_utilization=gpu_memory_utilization,
         tokenizer_compatible=tokenizer_compatible,
         vocab_compatible=vocab_compatible,
         notes=notes,
@@ -104,6 +119,9 @@ def run_pair_smoke(
             condition=spec_condition,
             draft_model=pair.draft_model,
             max_new_tokens=max_new_tokens,
+            enforce_eager=enforce_eager,
+            max_model_len=max_model_len,
+            gpu_memory_utilization=gpu_memory_utilization,
             tokenizer_compatible=tokenizer_compatible,
             vocab_compatible=vocab_compatible,
             notes=notes,
@@ -120,6 +138,9 @@ def _run_condition_smoke(
     condition: str,
     draft_model: str | None,
     max_new_tokens: int,
+    enforce_eager: bool,
+    max_model_len: int,
+    gpu_memory_utilization: float,
     tokenizer_compatible: bool | None,
     vocab_compatible: bool | None,
     notes: str,
@@ -161,7 +182,10 @@ def _run_condition_smoke(
     import tempfile
 
     with tempfile.TemporaryDirectory(prefix="medspec_smoke_") as tmp:
-        out_dir = Path(tmp) / f"{pair.pair_id}_{condition}"
+        tmp_path = Path(tmp)
+        out_dir = tmp_path / f"{pair.pair_id}_{condition}"
+        dataset_path = tmp_path / "smoke_subset.jsonl"
+        write_jsonl(rows, dataset_path)
         start = time.perf_counter()
         try:
             result = run_inference_job(
@@ -174,6 +198,10 @@ def _run_condition_smoke(
                 max_new_tokens=max_new_tokens,
                 repeats=1,
                 warmup=False,
+                enforce_eager=enforce_eager,
+                max_model_len=max_model_len,
+                gpu_memory_utilization=gpu_memory_utilization,
+                dataset_path=dataset_path,
             )
             load_time_s = result.load_time_s
             target_loads = True
@@ -249,12 +277,22 @@ def smoke_all_pairs(
     *,
     pair_ids: list[str] | None = None,
     max_new_tokens: int = 32,
+    enforce_eager: bool = False,
+    max_model_len: int = 4096,
+    gpu_memory_utilization: float = 0.9,
 ) -> list[CompatibilityResult]:
     selected = pair_ids or list(MODEL_PAIRS)
     all_results: list[CompatibilityResult] = []
     for pair_id in selected:
         pair = MODEL_PAIRS[pair_id]
         all_results.extend(
-            run_pair_smoke(pair, subset_rows=subset_rows, max_new_tokens=max_new_tokens)
+            run_pair_smoke(
+                pair,
+                subset_rows=subset_rows,
+                max_new_tokens=max_new_tokens,
+                enforce_eager=enforce_eager,
+                max_model_len=max_model_len,
+                gpu_memory_utilization=gpu_memory_utilization,
+            )
         )
     return all_results

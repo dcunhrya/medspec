@@ -1,5 +1,7 @@
 vllm/
 .venv/
+.runtime_home/
+.cache/
 data/*
 outputs/*
 results/*
@@ -11,3 +13,4 @@ slurm_logs/*
 
 __pycache__/
 *.py[cod]
+.pytest_cache/

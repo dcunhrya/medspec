@@ -3,12 +3,22 @@
 
 from __future__ import annotations
 
+import os
+import sys
+
+if os.environ.get("MEDSPEC_SAFE_VLLM") != "1":
+    env = os.environ.copy()
+    env["MEDSPEC_SAFE_VLLM"] = "1"
+    env["PYTHONSAFEPATH"] = "1"
+    os.execvpe(sys.executable, [sys.executable, *sys.argv], env)
+
 import argparse
 import sys
 from pathlib import Path
 
 from medspec.config import ensure_runtime_directories
 from medspec.data.schema import read_jsonl
+from medspec.inference.env import ensure_runtime_env
 from medspec.inference.compatibility import smoke_all_pairs, write_compatibility_csv
 from medspec.inference.model_pairs import MODEL_PAIRS
 
@@ -18,6 +28,9 @@ def main() -> int:
     parser.add_argument("--subset", type=Path, required=True)
     parser.add_argument("--max-examples", type=int, default=5)
     parser.add_argument("--max-new-tokens", type=int, default=32)
+    parser.add_argument("--enforce-eager", action="store_true")
+    parser.add_argument("--max-model-len", type=int, default=4096)
+    parser.add_argument("--gpu-memory-utilization", type=float, default=0.9)
     parser.add_argument(
         "--pairs",
         default=",".join(MODEL_PAIRS),
@@ -31,6 +44,7 @@ def main() -> int:
     args = parser.parse_args()
 
     ensure_runtime_directories()
+    ensure_runtime_env()
     rows = read_jsonl(args.subset)[: args.max_examples]
     if not rows:
         print("No subset rows available for smoke test.", file=sys.stderr)
@@ -46,6 +60,9 @@ def main() -> int:
         rows,
         pair_ids=pair_ids,
         max_new_tokens=args.max_new_tokens,
+        enforce_eager=args.enforce_eager,
+        max_model_len=args.max_model_len,
+        gpu_memory_utilization=args.gpu_memory_utilization,
     )
     write_compatibility_csv(results, args.out)
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
+import statistics
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -147,6 +148,16 @@ def build_generation_row(
     )
 
 
+def _json_safe(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return str(value)
+
+
 def build_run_config(
     *,
     run_id: str,
@@ -160,6 +171,9 @@ def build_run_config(
     vllm_engine_args: dict[str, Any],
     num_repeats: int,
     warmup_example_count: int,
+    target_model_revision: str | None = None,
+    draft_model_revision: str | None = None,
+    draft_tensor_parallel_size: int | None = None,
     warnings: list[str] | None = None,
 ) -> RunConfig:
     return RunConfig(
@@ -173,12 +187,12 @@ def build_run_config(
         cuda_device_name=cuda_device_name(),
         num_gpus=1,
         target_model=target_model,
-        target_model_revision=None,
+        target_model_revision=target_model_revision,
         draft_model=draft_model,
-        draft_model_revision=None,
+        draft_model_revision=draft_model_revision,
         tensor_parallel_size=int(vllm_engine_args.get("tensor_parallel_size", 1)),
-        draft_tensor_parallel_size=None,
-        speculative_config=speculative_config,
+        draft_tensor_parallel_size=draft_tensor_parallel_size,
+        speculative_config=_json_safe(speculative_config) if speculative_config else None,
         sampling_params=sampling_params,
         prompt_id="report_generation_v1",
         prompt_version="v1",
@@ -189,7 +203,7 @@ def build_run_config(
         num_repeats=num_repeats,
         warmup_example_count=warmup_example_count,
         command=command,
-        vllm_engine_args=vllm_engine_args,
+        vllm_engine_args=_json_safe(vllm_engine_args),
         warnings=warnings or [],
     )
 
@@ -203,10 +217,11 @@ def write_run_artifacts(
 ) -> None:
     run_dir.mkdir(parents=True, exist_ok=True)
     write_generations_jsonl(rows, run_dir / "generations.jsonl")
-    write_json(run_dir / "run_config.json", run_config.to_dict())
-    write_json(run_dir / "validation_report.json", validation_report)
+    write_json(run_dir / "run_config.json", _json_safe(run_config.to_dict()))
+    write_json(run_dir / "validation_report.json", _json_safe(validation_report))
 
-    timed_rows = [row for row in rows if not row.is_warmup and row.error is None]
+    non_warmup_rows = [row for row in rows if not row.is_warmup]
+    timed_rows = [row for row in non_warmup_rows if row.error is None]
     timing_samples = [
         TimingSample(
             latency_total_ms=row.latency_total_ms or 0.0,
@@ -221,14 +236,32 @@ def write_run_artifacts(
     acceptance_rates = [
         row.acceptance_rate for row in timed_rows if row.acceptance_rate is not None
     ]
+    accepted_per_step = [
+        row.mean_accepted_tokens_per_step
+        for row in timed_rows
+        if row.mean_accepted_tokens_per_step is not None
+    ]
+    peak_memory_values = [
+        row.peak_gpu_memory_mb
+        for row in rows
+        if row.peak_gpu_memory_mb is not None
+    ]
     summary = summarize_timings(timing_samples)
     if acceptance_rates:
-        summary["median_acceptance_rate"] = sorted(acceptance_rates)[
-            len(acceptance_rates) // 2
-        ]
+        summary["median_acceptance_rate"] = statistics.median(acceptance_rates)
+    else:
+        summary["median_acceptance_rate"] = None
+    if accepted_per_step:
+        summary["median_accepted_tokens_per_step"] = statistics.median(accepted_per_step)
+    else:
+        summary["median_accepted_tokens_per_step"] = None
+    summary["peak_gpu_memory_mb"] = max(peak_memory_values) if peak_memory_values else None
     summary["num_rows"] = len(rows)
     summary["num_timed_rows"] = len(timed_rows)
-    summary["num_failed_rows"] = sum(1 for row in rows if row.error)
+    summary["num_failed_rows"] = sum(1 for row in non_warmup_rows if row.error)
+    summary["failure_rate"] = (
+        summary["num_failed_rows"] / len(non_warmup_rows) if non_warmup_rows else None
+    )
     write_json(run_dir / "timing_summary.json", summary)
 
 
@@ -270,6 +303,8 @@ def _cuda_version() -> str | None:
 
 
 def _hash_file(path: Path) -> str:
+    if not path.exists():
+        return "missing"
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):

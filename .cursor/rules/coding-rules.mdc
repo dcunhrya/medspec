@@ -69,6 +69,7 @@ These rules guide construction of the MedSpec-Bench repository. They are derived
 - Keep source, scripts, planning docs, and lightweight configs in git.
 - Keep generated outputs under `outputs/` or `results/`.
 - Keep Slurm logs under `slurm_logs/`.
+- Cache all model weights, tokenizers, and Hugging Face/vLLM model downloads under `/pasteur/u/rdcunha/models` for every model use, including tests, smoke runs, Slurm jobs, and ad hoc scripts. Set `MEDSPEC_MODEL_CACHE_DIR`, `HF_HOME`, `HF_HUB_CACHE`, vLLM `download_dir`, or library `cache_dir` explicitly when needed.
 - Avoid hard-coded absolute dataset paths in source code; pass them through CLI arguments or config files.
 - Record enough run metadata to reproduce model, dataset, condition, hardware, and sampling settings.
 

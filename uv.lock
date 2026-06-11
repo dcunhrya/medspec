@@ -2212,6 +2212,7 @@ source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },
     { name = "numpy" },
+    { name = "pillow" },
     { name = "vllm" },
 ]
 
@@ -2225,6 +2226,7 @@ dev = [
 requires-dist = [
     { name = "matplotlib", specifier = ">=3.10.9" },
     { name = "numpy", specifier = ">=2.2,<2.3" },
+    { name = "pillow", specifier = ">=10.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "tblib", marker = "extra == 'dev'", specifier = ">=3.0" },
     { name = "vllm", editable = "vllm" },

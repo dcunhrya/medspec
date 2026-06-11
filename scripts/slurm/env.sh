@@ -15,6 +15,25 @@ MEDSPEC_PYTHON="${MEDSPEC_REPO_ROOT}/.venv/bin/python"
 # the current working directory is the repository root.
 export PYTHONSAFEPATH=1
 
+export MEDSPEC_RUNTIME_HOME="${MEDSPEC_RUNTIME_HOME:-${MEDSPEC_REPO_ROOT}/.runtime_home}"
+mkdir -p "${MEDSPEC_RUNTIME_HOME}/.cache"
+if [[ "${HOME:-}" == /afs/* ]]; then
+  export HOME="${MEDSPEC_RUNTIME_HOME}"
+fi
+
+# AFS home quotas are too small for Hugging Face and GPU compiler caches.
+export MEDSPEC_MODEL_CACHE_DIR="${MEDSPEC_MODEL_CACHE_DIR:-/pasteur/u/rdcunha/models}"
+export HF_HOME="${HF_HOME:-${MEDSPEC_MODEL_CACHE_DIR}}"
+export HF_HUB_CACHE="${HF_HUB_CACHE:-${HF_HOME}/hub}"
+export TRITON_CACHE_DIR="${TRITON_CACHE_DIR:-${MEDSPEC_REPO_ROOT}/.cache/triton}"
+export XDG_CACHE_HOME="${XDG_CACHE_HOME:-${MEDSPEC_REPO_ROOT}/.cache}"
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-${MEDSPEC_REPO_ROOT}/.cache/config}"
+export VLLM_NO_USAGE_STATS="${VLLM_NO_USAGE_STATS:-1}"
+export VLLM_LOGGING_LEVEL="${VLLM_LOGGING_LEVEL:-WARNING}"
+export HF_HUB_DISABLE_PROGRESS_BARS="${HF_HUB_DISABLE_PROGRESS_BARS:-1}"
+export TQDM_DISABLE="${TQDM_DISABLE:-1}"
+mkdir -p "${MEDSPEC_MODEL_CACHE_DIR}" "${HF_HOME}" "${HF_HUB_CACHE}" "${TRITON_CACHE_DIR}" "${XDG_CONFIG_HOME}"
+
 medspec_python() {
   (
     cd "${MEDSPEC_REPO_ROOT}/src"

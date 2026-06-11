@@ -66,7 +66,10 @@ def build_vllm_request(
 ) -> dict[str, Any]:
     request: dict[str, Any] = {"prompt": bundle.formatted_prompt}
     if resolved.target_image_path is not None:
-        request["multi_modal_data"] = {"image": resolved.target_image_path}
+        from PIL import Image
+
+        with Image.open(resolved.target_image_path) as image:
+            request["multi_modal_data"] = {"image": image.convert("RGB")}
     return request
 
 
