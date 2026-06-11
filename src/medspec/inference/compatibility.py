@@ -8,11 +8,15 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from medspec.config import MODEL_CACHE_DIR
 from medspec.data.schema import SubsetRow, write_jsonl
 from medspec.inference.conditions import get_condition
 from medspec.inference.model_pairs import MODEL_PAIRS, ModelPairConfig
 from medspec.inference.timing import peak_gpu_memory_mb
+from medspec.inference.tokenizer_utils import (
+    ensure_tokenizer_config_compatible,
+    is_extra_special_tokens_list_error,
+    load_auto_tokenizer,
+)
 
 
 @dataclass(slots=True)
@@ -41,23 +45,34 @@ def check_tokenizer_compatibility(
     target_model: str,
 ) -> tuple[bool | None, bool | None, str]:
     try:
-        from transformers import AutoTokenizer
+        import transformers  # noqa: F401
     except ImportError:
         return None, None, "transformers not installed"
 
+    notes: list[str] = []
+    for model_id in (draft_model, target_model):
+        if ensure_tokenizer_config_compatible(model_id):
+            notes.append(
+                f"Patched list-format extra_special_tokens in cache for {model_id}"
+            )
+
     try:
-        draft_tok = AutoTokenizer.from_pretrained(
-            draft_model,
-            trust_remote_code=True,
-            cache_dir=str(MODEL_CACHE_DIR),
-        )
-        target_tok = AutoTokenizer.from_pretrained(
-            target_model,
-            trust_remote_code=True,
-            cache_dir=str(MODEL_CACHE_DIR),
-        )
+        draft_tok = load_auto_tokenizer(draft_model)
+        target_tok = load_auto_tokenizer(target_model)
     except Exception as exc:
-        return None, None, f"tokenizer load failed: {exc}"
+        if is_extra_special_tokens_list_error(exc):
+            note = (
+                "AutoTokenizer compatibility check skipped after cache patch; "
+                "continuing with vLLM load-only smoke test. "
+                f"Original error: {exc}"
+            )
+            if notes:
+                note = f"{' '.join(notes)} {note}"
+            return None, None, note
+        note = f"tokenizer load failed: {exc}"
+        if notes:
+            note = f"{' '.join(notes)} {note}"
+        return None, None, note
 
     tokenizer_compatible = type(draft_tok) is type(target_tok) and getattr(
         draft_tok, "vocab_size", None
@@ -65,7 +80,8 @@ def check_tokenizer_compatibility(
     vocab_compatible = getattr(draft_tok, "vocab_size", None) == getattr(
         target_tok, "vocab_size", None
     )
-    return tokenizer_compatible, vocab_compatible, ""
+    note = " ".join(notes)
+    return tokenizer_compatible, vocab_compatible, note
 
 
 def run_pair_smoke(
@@ -93,6 +109,12 @@ def run_pair_smoke(
             pair.target_model,
         )
         notes = note
+    elif "OctoMed/" in pair.target_model:
+        if ensure_tokenizer_config_compatible(pair.target_model):
+            notes = (
+                f"Patched list-format extra_special_tokens in cache for "
+                f"{pair.target_model}"
+            )
 
     baseline_result = _run_condition_smoke(
         pair=pair,

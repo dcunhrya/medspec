@@ -15,6 +15,7 @@ from medspec.inference.schema import (
     DEFAULT_MAX_NEW_TOKENS,
     DEFAULT_NUM_SPECULATIVE_TOKENS,
 )
+from medspec.inference.tokenizer_utils import resolve_vllm_model_path
 from medspec.inference.timing import (
     LatencyTimer,
     SpeculativeMetrics,
@@ -78,15 +79,21 @@ class MedSpecVLLMClient:
         from vllm import LLM, SamplingParams
 
         condition = get_condition(self.config.condition)
+        target_model_path = resolve_vllm_model_path(self.config.target_model)
+        draft_model_path = (
+            resolve_vllm_model_path(self.config.draft_model)
+            if self.config.draft_model
+            else None
+        )
         speculative_config = None
         if condition.uses_speculative_decoding:
-            if not self.config.draft_model:
+            if not draft_model_path:
                 raise ValueError(
                     f"Condition {self.config.condition} requires --draft-model"
                 )
             speculative_config = {
                 "method": "draft_model",
-                "model": self.config.draft_model,
+                "model": draft_model_path,
                 "num_speculative_tokens": self.config.num_speculative_tokens,
                 "max_model_len": self.config.max_model_len,
                 "enforce_eager": self.config.enforce_eager,
@@ -102,7 +109,7 @@ class MedSpecVLLMClient:
         limit_mm = {"image": 1} if _expects_target_image(condition.name) else {"image": 0}
 
         llm_kwargs: dict[str, Any] = {
-            "model": self.config.target_model,
+            "model": target_model_path,
             "trust_remote_code": self.config.trust_remote_code,
             "tensor_parallel_size": self.config.tensor_parallel_size,
             "gpu_memory_utilization": self.config.gpu_memory_utilization,
