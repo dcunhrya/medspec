@@ -50,6 +50,16 @@ def main() -> int:
     parser.add_argument("--max-examples", type=int, default=None)
     parser.add_argument("--no-warmup", action="store_true")
     parser.add_argument("--skip-subset-validation", action="store_true")
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="Continue a partially completed run directory",
+    )
+    parser.add_argument(
+        "--skip-existing",
+        action="store_true",
+        help="Skip benchmark rows that already completed successfully",
+    )
     args = parser.parse_args()
 
     ensure_runtime_directories()
@@ -75,6 +85,10 @@ def main() -> int:
 
     run_dir = args.out
     run_id = args.run_id or run_dir.name
+
+    if args.skip_existing and not args.resume:
+        args.resume = True
+
     try:
         result = run_inference_job(
             subset_rows=rows,
@@ -100,6 +114,8 @@ def main() -> int:
             max_num_batched_tokens=args.max_num_batched_tokens,
             quantization=args.quantization,
             dataset_path=args.subset,
+            resume=args.resume,
+            skip_existing=args.skip_existing,
         )
     except (ValueError, DatasetValidationError, RuntimeError) as exc:
         print(f"Inference setup failed: {exc}", file=sys.stderr)

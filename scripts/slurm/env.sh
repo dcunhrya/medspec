@@ -49,6 +49,7 @@ fi
 mkdir -p \
   "${MEDSPEC_REPO_ROOT}/outputs" \
   "${MEDSPEC_REPO_ROOT}/results" \
+  "${MEDSPEC_REPO_ROOT}/results/compatibility" \
   "${MEDSPEC_REPO_ROOT}/slurm_logs"
 
 # Pasteur GPU nodes expose a recent NVIDIA driver (CUDA 13.x). The repo-local

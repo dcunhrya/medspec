@@ -1,0 +1,11 @@
+run_id,subset_path,subset_role,model_pair,target_model,draft_model,condition,num_speculative_tokens,max_new_tokens,gpu,max_model_len,gpu_memory_utilization,enforce_eager,max_examples
+qwen3vl_2b_to_8b_main_target_image_no_spec_a100_bs1_k0,data/medspec_mimic_main_500.jsonl,main,qwen3vl_2b_to_8b,Qwen/Qwen3-VL-8B-Instruct,,target_image_no_spec,0,256,a100,4096,0.9,false,
+qwen3vl_2b_to_8b_main_target_noimage_no_spec_a100_bs1_k0,data/medspec_mimic_main_500.jsonl,main,qwen3vl_2b_to_8b,Qwen/Qwen3-VL-8B-Instruct,,target_noimage_no_spec,0,256,a100,4096,0.9,false,
+qwen3vl_2b_to_8b_main_draft_image_target_image_a100_bs1_k4,data/medspec_mimic_main_500.jsonl,main,qwen3vl_2b_to_8b,Qwen/Qwen3-VL-8B-Instruct,Qwen/Qwen3-VL-2B-Instruct,draft_image_target_image,4,256,a100,4096,0.9,false,
+qwen3vl_2b_to_8b_main_draft_noimage_target_image_a100_bs1_k4,data/medspec_mimic_main_500.jsonl,main,qwen3vl_2b_to_8b,Qwen/Qwen3-VL-8B-Instruct,Qwen/Qwen3-VL-2B-Instruct,draft_noimage_target_image,4,256,a100,4096,0.9,false,
+qwen3vl_2b_to_8b_main_draft_noimage_target_noimage_a100_bs1_k4,data/medspec_mimic_main_500.jsonl,main,qwen3vl_2b_to_8b,Qwen/Qwen3-VL-8B-Instruct,Qwen/Qwen3-VL-2B-Instruct,draft_noimage_target_noimage,4,256,a100,4096,0.9,false,
+octomed_4b_to_8b_main_target_image_no_spec_a100_bs1_k0,data/medspec_mimic_main_500.jsonl,main,octomed_4b_to_8b,OctoMed/OctoMed-8B,,target_image_no_spec,0,256,a100,4096,0.9,false,
+octomed_4b_to_8b_main_target_noimage_no_spec_a100_bs1_k0,data/medspec_mimic_main_500.jsonl,main,octomed_4b_to_8b,OctoMed/OctoMed-8B,,target_noimage_no_spec,0,256,a100,4096,0.9,false,
+octomed_4b_to_8b_main_draft_image_target_image_a100_bs1_k4,data/medspec_mimic_main_500.jsonl,main,octomed_4b_to_8b,OctoMed/OctoMed-8B,OctoMed/OctoMed-4B,draft_image_target_image,4,256,a100,4096,0.9,false,
+octomed_4b_to_8b_main_draft_noimage_target_image_a100_bs1_k4,data/medspec_mimic_main_500.jsonl,main,octomed_4b_to_8b,OctoMed/OctoMed-8B,OctoMed/OctoMed-4B,draft_noimage_target_image,4,256,a100,4096,0.9,false,
+octomed_4b_to_8b_main_draft_noimage_target_noimage_a100_bs1_k4,data/medspec_mimic_main_500.jsonl,main,octomed_4b_to_8b,OctoMed/OctoMed-8B,OctoMed/OctoMed-4B,draft_noimage_target_noimage,4,256,a100,4096,0.9,false,

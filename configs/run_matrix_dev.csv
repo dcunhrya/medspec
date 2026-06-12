@@ -1,0 +1,6 @@
+run_id,subset_path,subset_role,model_pair,target_model,draft_model,condition,num_speculative_tokens,max_new_tokens,gpu,max_model_len,gpu_memory_utilization,enforce_eager,max_examples
+qwen3vl_2b_to_8b_dev_target_image_no_spec_a6000_bs1_k0,data/medspec_mimic_dev.jsonl,dev,qwen3vl_2b_to_8b,Qwen/Qwen3-VL-8B-Instruct,,target_image_no_spec,0,256,a6000,2048,0.9,true,10
+qwen3vl_2b_to_8b_dev_target_noimage_no_spec_a6000_bs1_k0,data/medspec_mimic_dev.jsonl,dev,qwen3vl_2b_to_8b,Qwen/Qwen3-VL-8B-Instruct,,target_noimage_no_spec,0,256,a6000,2048,0.9,true,10
+qwen3vl_2b_to_8b_dev_draft_image_target_image_a6000_bs1_k4,data/medspec_mimic_dev.jsonl,dev,qwen3vl_2b_to_8b,Qwen/Qwen3-VL-8B-Instruct,Qwen/Qwen3-VL-2B-Instruct,draft_image_target_image,4,256,a6000,2048,0.9,true,10
+qwen3vl_2b_to_8b_dev_draft_noimage_target_image_a6000_bs1_k4,data/medspec_mimic_dev.jsonl,dev,qwen3vl_2b_to_8b,Qwen/Qwen3-VL-8B-Instruct,Qwen/Qwen3-VL-2B-Instruct,draft_noimage_target_image,4,256,a6000,2048,0.9,true,10
+qwen3vl_2b_to_8b_dev_draft_noimage_target_noimage_a6000_bs1_k4,data/medspec_mimic_dev.jsonl,dev,qwen3vl_2b_to_8b,Qwen/Qwen3-VL-8B-Instruct,Qwen/Qwen3-VL-2B-Instruct,draft_noimage_target_noimage,4,256,a6000,2048,0.9,true,10

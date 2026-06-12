@@ -14,6 +14,7 @@ set -euo pipefail
 
 cd "${SLURM_SUBMIT_DIR:-.}"
 source scripts/slurm/env.sh
+bash scripts/slurm/log_env.sh
 
 cd "${MEDSPEC_REPO_ROOT}/vllm"
 pytest tests/v1/spec_decode/test_multimodal_text_only_draft.py -v

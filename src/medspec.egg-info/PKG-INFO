@@ -6,9 +6,11 @@ Requires-Python: >=3.11
 Description-Content-Type: text/markdown
 Requires-Dist: matplotlib>=3.10.9
 Requires-Dist: numpy<2.3,>=2.2
+Requires-Dist: Pillow>=10.0
 Requires-Dist: vllm
 Provides-Extra: dev
 Requires-Dist: pytest>=8.0; extra == "dev"
+Requires-Dist: tblib>=3.0; extra == "dev"
 
 MedSpec-Bench
 =============
@@ -55,14 +57,15 @@ For Slurm jobs and local GPU work, prefer sourcing the shared environment:
 source scripts/slurm/env.sh
 ```
 
-That activates `.venv`, sets `PYTHONPATH`, and exports `PYTHONSAFEPATH=1` so the
-`medspec/vllm/` checkout does not shadow the editable vLLM package.
+That activates `.venv`, exports `PYTHONSAFEPATH=1`, and defines
+`medspec_python` for running Python from a safe working directory when the
+repo root would otherwise shadow the editable vLLM package.
 
 ## Phase 0 Checks
 
 ```bash
 source scripts/slurm/env.sh
-python -c "import medspec; from vllm import LLM"
+medspec_python -c "import medspec; from vllm import LLM"
 bash scripts/slurm/run_vllm_regression.sh
 ```
 
